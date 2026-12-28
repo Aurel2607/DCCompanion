@@ -1,0 +1,162 @@
+package com.musictrainer.dccompanion.ui.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.musictrainer.dccompanion.CharacterTemplate
+import com.musictrainer.dccompanion.CharacterTemplatesViewModel
+import com.musictrainer.dccompanion.LoadStatus
+import com.musictrainer.dccompanion.TemplatesInPlay
+import com.musictrainer.dccompanion.ui.characters.CharacterDialog
+import com.musictrainer.dccompanion.ui.components.Banner
+import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.ui.components.LoadProblem
+import com.musictrainer.dccompanion.ui.theme.Bad
+import com.musictrainer.dccompanion.ui.theme.Brown
+import com.musictrainer.dccompanion.ui.theme.Card
+import com.musictrainer.dccompanion.ui.theme.Gold
+import com.musictrainer.dccompanion.ui.theme.Ink
+
+/**
+ * [inPlay] (templates used by active characters) is supplied by the caller. In-play templates cannot be deleted,
+ * and nothing can be deleted while the group state is unknown.
+ */
+@Composable
+fun LibraryScreen(vm: CharacterTemplatesViewModel, inPlay: TemplatesInPlay) {
+    val templates = vm.templates
+    var creating by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<CharacterTemplate?>(null) }
+    var deleting by remember { mutableStateOf<CharacterTemplate?>(null) }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val landscape = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+            val status = vm.loadStatus
+            if (status != LoadStatus.Ready) {
+                LoadProblem(
+                    status,
+                    loadingText = "Chargement de la bibliothèque…",
+                    failedText = "Impossible de lire la bibliothèque enregistrée. Le fichier est préservé et rien n'est modifié.",
+                ) { vm.onRetryLoad() }
+                return@Column
+            }
+            if (vm.saveFailed) {
+                Banner("Sauvegarde impossible : les données restent en mémoire.", "Réessayer") { vm.onRetrySave() }
+            }
+            BigButton("+ Ajouter une fiche", Modifier.fillMaxWidth()) { creating = true }
+            if (templates.isEmpty()) {
+                Text(
+                    "Aucune fiche. Créez-en une pour la réutiliser dans le suivi des personnages.",
+                    color = Brown, fontSize = 18.sp, modifier = Modifier.padding(16.dp)
+                )
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(if (landscape) 2 else 1),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(templates.toList(), key = { it.id.toString() }) { t ->
+                    TemplateCard(
+                        t, inPlay = inPlay is TemplatesInPlay.Known && t.id in inPlay.ids,
+                        canDelete = inPlay.allowsDeletionOf(t.id),
+                        onEdit = { editing = t }, onDelete = { deleting = t }
+                    )
+                }
+            }
+        }
+    }
+
+    if (creating) {
+        CharacterDialog("Nouvelle fiche", onDismiss = { creating = false }) { name, s, m, c ->
+            vm.onTemplateAdded(name, s, m, c)
+            creating = false
+        }
+    }
+    editing?.let { target ->
+        CharacterDialog(
+            "Modifier la fiche", onDismiss = { editing = null },
+            initialName = target.name, initialStrong = target.strong,
+            initialSmart = target.smart, initialCute = target.cute
+        ) { name, s, m, c ->
+            vm.onTemplateEdited(target.id, name, s, m, c)
+            editing = null
+        }
+    }
+    deleting?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Supprimer ?") },
+            text = { Text("Supprimer la fiche « ${target.name} » ?") },
+            confirmButton = {
+                TextButton(onClick = { vm.onTemplateDeleted(target.id, inPlay); deleting = null }) {
+                    Text("Supprimer", color = Bad)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } }
+        )
+    }
+}
+
+@Composable
+private fun TemplateCard(
+    t: CharacterTemplate, inPlay: Boolean, canDelete: Boolean, onEdit: () -> Unit, onDelete: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
+            .border(2.dp, Brown, RoundedCornerShape(14.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(t.name, color = Brown, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (inPlay) {
+                Box(Modifier.background(Gold, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
+        Text("Cœur max ${t.heartMax} · Amitié max ${t.friendshipMax}", color = Brown, fontSize = 14.sp)
+        if (inPlay) {
+            Text(
+                "Utilisée par un personnage actif : retirez-le du groupe pour supprimer la fiche.",
+                color = Brown, fontSize = 14.sp
+            )
+        } else if (!canDelete) {
+            Text(
+                "Suppression impossible : le groupe de personnages n'est pas disponible.",
+                color = Brown, fontSize = 14.sp
+            )
+        }
+        Row {
+            TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
+            TextButton(onClick = onDelete, enabled = canDelete) { Text("Supprimer", color = if (canDelete) Bad else Brown) }
+        }
+    }
+}

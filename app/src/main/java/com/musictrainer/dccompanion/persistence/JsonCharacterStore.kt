@@ -1,9 +1,6 @@
 package com.musictrainer.dccompanion.persistence
 
 import java.io.File
-import java.io.FileOutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,15 +29,7 @@ class JsonCharacterStore(
 
     override suspend fun save(collection: CharacterCollectionDto): Result<Unit> = withContext(io) {
         try {
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            FileOutputStream(tmp).use { out ->
-                out.write(encode(collection).toByteArray(Charsets.UTF_8))
-                out.fd.sync()
-            }
-            Files.move(
-                tmp.toPath(), file.toPath(),
-                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING
-            )
+            writeAtomically(file, encode(collection))
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -54,12 +43,12 @@ class JsonCharacterStore(
         .put("nextId", c.nextId)
         .put("characters", JSONArray().also { arr ->
             c.characters.forEach {
-                arr.put(
-                    JSONObject()
-                        .put("id", it.id).put("name", it.name)
-                        .put("strong", it.strong).put("smart", it.smart).put("cute", it.cute)
-                        .put("heart", it.heart).put("friendship", it.friendship)
-                )
+                val obj = JSONObject()
+                    .put("id", it.id).put("name", it.name)
+                    .put("strong", it.strong).put("smart", it.smart).put("cute", it.cute)
+                    .put("heart", it.heart).put("friendship", it.friendship)
+                if (it.templateId != null) obj.put("templateId", it.templateId) // absent = created manually
+                arr.put(obj)
             }
         })
         .toString()
@@ -67,15 +56,18 @@ class JsonCharacterStore(
     private fun decode(text: String): CharacterCollectionDto {
         val root = JSONObject(text)
         val arr = root.getJSONArray("characters")
+        val version = root.getInt("version")
         return CharacterCollectionDto(
-            version = root.getInt("version"),
+            version = version,
             nextId = root.getInt("nextId"),
             characters = List(arr.length()) { i ->
                 arr.getJSONObject(i).let {
                     CharacterDto(
                         it.getInt("id"), it.getString("name"),
                         it.getInt("strong"), it.getInt("smart"), it.getInt("cute"),
-                        it.getInt("heart"), it.getInt("friendship")
+                        it.getInt("heart"), it.getInt("friendship"),
+                        // Version 1 has no template reference: those characters were created manually.
+                        templateId = if (version >= 2 && it.has("templateId") && !it.isNull("templateId")) it.getString("templateId") else null
                     )
                 }
             }

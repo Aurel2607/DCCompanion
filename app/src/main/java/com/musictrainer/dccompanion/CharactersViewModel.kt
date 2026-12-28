@@ -10,6 +10,7 @@ import com.musictrainer.dccompanion.persistence.CharacterCollectionDto
 import com.musictrainer.dccompanion.persistence.ICharacterStore
 import com.musictrainer.dccompanion.persistence.LoadResult
 import kotlinx.coroutines.channels.Channel
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 /** Initial loading state of the persisted collection. */
@@ -70,6 +71,24 @@ class CharactersViewModel(private val store: ICharacterStore) : ViewModel() {
     fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int) = ifReady {
         val finalName = name.trim().ifEmpty { nextDefaultName(_characters.map { it.name }) }
         _characters.add(Character.create(nextId++, finalName, strong, smart, cute))
+    }
+
+    /** Templates currently used by an active character (their sheets are "in play"). */
+    val templateIdsInPlay: Set<UUID> get() = templateIdsOf(_characters)
+
+    /** Same information for callers that must not act on a guess: [TemplatesInPlay.Unknown] until the group is loaded. */
+    val templatesInPlay: TemplatesInPlay
+        get() = if (loadStatus == LoadStatus.Ready) TemplatesInPlay.Known(templateIdsInPlay) else TemplatesInPlay.Unknown
+
+    /**
+     * Creates an independent character from [template]. Refused (false) if that template is already in play
+     * or the collection is not ready, whatever the caller.
+     */
+    fun onCharacterAddedFromTemplate(template: CharacterTemplate): Boolean {
+        if (loadStatus != LoadStatus.Ready || template.id in templateIdsInPlay) return false
+        _characters.add(Character.fromTemplate(nextId++, template))
+        persist()
+        return true
     }
 
     /** Blank name keeps the current one; current points are clamped to the new maximums. */

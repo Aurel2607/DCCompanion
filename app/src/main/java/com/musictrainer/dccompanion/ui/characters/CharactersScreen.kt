@@ -1,17 +1,14 @@
 package com.musictrainer.dccompanion.ui.characters
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,24 +17,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
+import com.musictrainer.dccompanion.CharacterTemplate
 import com.musictrainer.dccompanion.CharactersViewModel
 import com.musictrainer.dccompanion.LoadStatus
+import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.ui.components.LoadProblem
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
 
+/** [templates] is the library content, supplied by the caller (this screen does not know the library ViewModel). */
 @Composable
-fun CharactersScreen(vm: CharactersViewModel) {
+fun CharactersScreen(vm: CharactersViewModel, templates: List<CharacterTemplate>) {
     val characters = vm.characters
     var editing by remember { mutableStateOf<Character?>(null) }
+    var adding by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Character?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -45,13 +45,17 @@ fun CharactersScreen(vm: CharactersViewModel) {
         Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
             val status = vm.loadStatus
             if (status != LoadStatus.Ready) {
-                LoadProblem(status) { vm.onRetryLoad() }
+                LoadProblem(
+                    status,
+                    loadingText = "Chargement des personnages…",
+                    failedText = "Impossible de lire les personnages enregistrés. Le fichier est préservé et rien n'est modifié.",
+                ) { vm.onRetryLoad() }
                 return@Column
             }
             if (vm.saveFailed) {
                 Banner("Sauvegarde impossible : les données restent en mémoire.", "Réessayer") { vm.onRetrySave() }
             }
-            BigButton("+ Ajouter un personnage", Modifier.fillMaxWidth()) { creating = true }
+            BigButton("+ Ajouter un personnage", Modifier.fillMaxWidth()) { adding = true }
             if (characters.isEmpty()) {
                 Text(
                     "Aucun personnage. Ajoutez-en un pour commencer.",
@@ -78,14 +82,32 @@ fun CharactersScreen(vm: CharactersViewModel) {
         }
     }
 
+    if (adding) {
+        AddCharacterDialog(
+            onManual = { adding = false; creating = true },
+            onFromTemplate = { adding = false; picking = true },
+            onDismiss = { adding = false }
+        )
+    }
+    if (picking) {
+        TemplatePickerDialog(
+            templates, vm.templateIdsInPlay,
+            onPick = { vm.onCharacterAddedFromTemplate(it); picking = false },
+            onDismiss = { picking = false }
+        )
+    }
     if (creating) {
-        CharacterDialog(null, onDismiss = { creating = false }) { name, s, m, c ->
+        CharacterDialog("Nouveau personnage", onDismiss = { creating = false }) { name, s, m, c ->
             vm.onCharacterAdded(name, s, m, c)
             creating = false
         }
     }
     editing?.let { target ->
-        CharacterDialog(target, onDismiss = { editing = null }) { name, s, m, c ->
+        CharacterDialog(
+            "Modifier le personnage", onDismiss = { editing = null },
+            initialName = target.name, initialStrong = target.strong,
+            initialSmart = target.smart, initialCute = target.cute
+        ) { name, s, m, c ->
             vm.onCharacterEdited(target.id, name, s, m, c)
             editing = null
         }
@@ -102,30 +124,5 @@ fun CharactersScreen(vm: CharactersViewModel) {
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } }
         )
-    }
-}
-
-@Composable
-private fun LoadProblem(status: LoadStatus, onRetry: () -> Unit) {
-    when (status) {
-        LoadStatus.Loading -> Text(
-            "Chargement des personnages…", color = Brown, fontSize = 18.sp, modifier = Modifier.padding(16.dp)
-        )
-        is LoadStatus.Failed -> Banner(
-            "Impossible de lire les personnages enregistrés. Le fichier est préservé et rien n'est modifié.",
-            "Réessayer", onRetry
-        )
-        LoadStatus.Ready -> Unit
-    }
-}
-
-@Composable
-private fun Banner(message: String, action: String, onAction: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Bad, RoundedCornerShape(10.dp)).padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(message, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        TextButton(onClick = onAction) { Text(action, color = Color.White, fontWeight = FontWeight.Bold) }
     }
 }

@@ -7,27 +7,30 @@ import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.musictrainer.dccompanion.persistence.ICharacterStore
 import com.musictrainer.dccompanion.persistence.JsonCharacterStore
+import com.musictrainer.dccompanion.persistence.JsonCharacterTemplateStore
 import com.musictrainer.dccompanion.ui.Root
 import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val resolutionVm: ResolutionViewModel by viewModels()
     private val charactersVm: CharactersViewModel by viewModels {
-        CharactersViewModelFactory(JsonCharacterStore(File(filesDir, "characters.json")))
+        ViewModelFactory { CharactersViewModel(JsonCharacterStore(File(filesDir, "characters.json"))) }
+    }
+    private val templatesVm: CharacterTemplatesViewModel by viewModels {
+        ViewModelFactory { CharacterTemplatesViewModel(JsonCharacterTemplateStore(File(filesDir, "characterTemplates.json"))) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme { Root(resolutionVm, charactersVm) }
+            MaterialTheme { Root(resolutionVm, charactersVm, templatesVm) }
         }
     }
 }
 
-/** Simple manual assembly of [CharactersViewModel] with its store (no DI framework). */
-private class CharactersViewModelFactory(private val store: ICharacterStore) : ViewModelProvider.Factory {
+/** Simple manual assembly of a ViewModel with its store (no DI framework). */
+private class ViewModelFactory(private val build: () -> ViewModel) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T = CharactersViewModel(store) as T
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = build() as T
 }

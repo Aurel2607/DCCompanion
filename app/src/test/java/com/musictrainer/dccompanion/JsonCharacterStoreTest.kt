@@ -71,7 +71,8 @@ class JsonCharacterStoreTest {
 
     @Test
     fun incompatibleVersionFails() = runTest {
-        assertFailedAndPreserved("""{"version":2,"nextId":1,"characters":[]}""")
+        // Version 2 is now the current format; 3 is a future/unknown one.
+        assertFailedAndPreserved("""{"version":3,"nextId":1,"characters":[]}""")
     }
 
     @Test

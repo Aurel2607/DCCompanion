@@ -1,5 +1,7 @@
 package com.musictrainer.dccompanion
 
+import java.util.UUID
+
 data class Character(
     val id: Int,
     val name: String,
@@ -8,6 +10,8 @@ data class Character(
     val cute: Int,
     val heart: Int,
     val friendship: Int,
+    /** Id of the [CharacterTemplate] this character was created from; null for manually created characters. */
+    val templateId: UUID? = null,
 ) {
     val heartMax get() = strong + smart
     val friendshipMax get() = cute
@@ -25,6 +29,12 @@ data class Character(
         /** New characters start with full points. */
         fun create(id: Int, name: String, strong: Int, smart: Int, cute: Int) =
             Character(id, name, strong, smart, cute, strong + smart, cute)
+
+        /** Independent copy of the template's name and Qualities, with full points and a new character id. */
+        fun fromTemplate(id: Int, template: CharacterTemplate) = Character(
+            id, template.name, template.strong, template.smart, template.cute,
+            template.strong + template.smart, template.cute, template.id
+        )
     }
 }
 

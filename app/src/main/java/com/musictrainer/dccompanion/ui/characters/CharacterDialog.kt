@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.ui.components.Choice
 import com.musictrainer.dccompanion.ui.components.Label
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -26,16 +25,22 @@ import com.musictrainer.dccompanion.ui.theme.Card
 
 @Composable
 internal fun CharacterDialog(
-    initial: Character?, onDismiss: () -> Unit, onConfirm: (String, Int, Int, Int) -> Unit
+    title: String,
+    onDismiss: () -> Unit,
+    initialName: String = "",
+    initialStrong: Int = 3,
+    initialSmart: Int = 3,
+    initialCute: Int = 3,
+    onConfirm: (String, Int, Int, Int) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var strong by remember { mutableIntStateOf(initial?.strong ?: 3) }
-    var smart by remember { mutableIntStateOf(initial?.smart ?: 3) }
-    var cute by remember { mutableIntStateOf(initial?.cute ?: 3) }
+    var name by remember { mutableStateOf(initialName) }
+    var strong by remember { mutableIntStateOf(initialStrong) }
+    var smart by remember { mutableIntStateOf(initialSmart) }
+    var cute by remember { mutableIntStateOf(initialCute) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Card,
-        title = { Text(if (initial == null) "Nouveau personnage" else "Modifier le personnage") },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nom") }, singleLine = true)
