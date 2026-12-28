@@ -13,10 +13,11 @@
   - DC-02, DC-09 propriétaire unique par fichier, sauvegardes non annulées par la destruction d'un ViewModel ;
   - DC-04 unicité des UUID ; DC-07 états du sélecteur de fiches ; DC-08 tests d'ordonnancement ; DC-11 invariants métier et mutations validées.
 - Marges système (insets) respectées et mise en page adaptée aux tablettes.
+- **Nom de la joueuse** associé à chaque Chaton en jeu : saisie à la création et à la mise en jeu depuis une fiche, modification en cours de partie, attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes.
 
 ## En cours
 
-- **Nom de la joueuse** associé à chaque Chaton en jeu (saisie à la création et à la mise en jeu depuis une fiche, modification en cours de partie, attribution automatique `JoueuseN`, migration des sauvegardes existantes) : fonctionnalité terminée et validée fonctionnellement ; **pas encore intégrée à la version principale** (`main`). À déplacer dans « Réalisé » à l'intégration.
+Aucun chantier en cours.
 
 ## Prévu / pistes identifiées
 
