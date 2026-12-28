@@ -13,7 +13,9 @@
   - DC-02, DC-09 propriétaire unique par fichier, sauvegardes non annulées par la destruction d'un ViewModel ;
   - DC-04 unicité des UUID ; DC-07 états du sélecteur de fiches ; DC-08 tests d'ordonnancement ; DC-11 invariants métier et mutations validées.
 - Marges système (insets) respectées et mise en page adaptée aux tablettes.
-- **Nom de la joueuse** associé à chaque Chaton en jeu : saisie à la création et à la mise en jeu depuis une fiche, modification en cours de partie, attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes.
+- **Nom de la joueuse** associé à chaque Chaton en jeu : saisie à la création et à la mise en jeu depuis une fiche, modification en cours de partie, attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes ; affichage en ligne « **Chaton** (Joueuse) » sur la fiche de suivi.
+
+- **Harmonisation graphique des fiches** : compteurs et Qualités en pictogrammes, actions Modifier/Supprimer en icônes (zones tactiles de 56 dp), indicateur de sommeil hors-jeu, en-têtes alignés entre suivi et bibliothèque, espacements verticaux réguliers. Référence : `ARCHITECTURE.md`, « Référence graphique (UI) ».
 
 ## En cours
 
@@ -28,7 +30,8 @@ Sans ordre de priorité arrêté :
 - enrichir progressivement les fiches de personnage ;
 - notes et aides à la préparation des parties ;
 - améliorer la gestion du cycle de vie et ajouter des tests d'interface (aucun test d'interface automatisé aujourd'hui) ;
-- consolider l'architecture et la documentation au rythme des besoins.
+- consolider l'architecture et la documentation au rythme des besoins ;
+- remplacer les pictogrammes `ic_stat_*` et `ic_action_*` par les SVG d'origine de Material Icons (ou autre jeu) avec mentions de licence, comme pour les Qualités.
 
 ## À arbitrer
 

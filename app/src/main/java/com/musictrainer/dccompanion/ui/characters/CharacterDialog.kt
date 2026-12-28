@@ -15,13 +15,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.ui.components.Choice
 import com.musictrainer.dccompanion.ui.components.Label
+import com.musictrainer.dccompanion.ui.components.StatValue
+import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
 import com.musictrainer.dccompanion.ui.theme.Card
+import com.musictrainer.dccompanion.ui.theme.Gold
 
 @Composable
 internal fun CharacterDialog(
@@ -51,9 +55,13 @@ internal fun CharacterDialog(
                 Label("Costaud"); ValueRow(strong) { strong = it }
                 Label("Malin"); ValueRow(smart) { smart = it }
                 Label("Mignon"); ValueRow(cute) { cute = it }
-                Text(
-                    "Cœur max ${strong + smart} · Amitié max $cute", color = Brown, fontSize = 14.sp
-                )
+                // Mêmes icônes et couleurs que les maximums de la bibliothèque.
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StatValue(
+                        true, Bad, "${strong + smart}", "Cœur max ${strong + smart}", Brown, 14.sp, 18.dp
+                    )
+                    StatValue(false, Gold, "$cute", "Amitié max $cute", Brown, 14.sp, 18.dp)
+                }
             }
         },
         confirmButton = {

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.CharacterTemplate
@@ -37,7 +38,10 @@ import com.musictrainer.dccompanion.TemplatesInPlay
 import com.musictrainer.dccompanion.ui.characters.CharacterDialog
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.LoadProblem
+import com.musictrainer.dccompanion.ui.components.QualitiesRow
+import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
 import com.musictrainer.dccompanion.ui.theme.Card
@@ -152,29 +156,39 @@ private fun TemplateCard(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t.name, color = Brown, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            // Même en-tête que CharacterCard : le nom (poids) cède la place au badge et aux boutons,
+            // qui sont mesurés en premier ; les noms longs sont tronqués après 2 lignes.
+            Text(
+                t.name, color = Brown, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
             if (inPlay) {
-                Box(Modifier.background(Gold, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Box(
+                    Modifier.padding(horizontal = 4.dp)
+                        .background(Gold, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
+            CardActions(t.name, onEdit, onDelete, canDelete)
         }
-        Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
-        Text("Cœur max ${t.heartMax} · Amitié max ${t.friendshipMax}", color = Brown, fontSize = 14.sp)
-        if (inPlay) {
-            Text(
-                "Utilisée par un personnage actif : retirez-le du groupe pour supprimer la fiche.",
-                color = Brown, fontSize = 14.sp
+        QualitiesRow(t.strong, t.smart, t.cute, Ink, 24.sp, 28.dp)
+        // Maximums : mêmes icônes et couleurs que les compteurs du suivi.
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatValue(
+                true, Bad, "${t.heartMax}", "Cœur max ${t.heartMax}", Brown, 14.sp, 18.dp
             )
-        } else if (!canDelete) {
+            StatValue(
+                false, Gold, "${t.friendshipMax}", "Amitié max ${t.friendshipMax}", Brown, 14.sp, 18.dp
+            )
+        }
+        // Fiche en jeu : le badge « EN JEU » et le bouton Supprimer désactivé suffisent (pas de message,
+        // pour garder la même hauteur de carte). Le message d'indisponibilité ne concerne que les fiches hors jeu.
+        if (!inPlay && !canDelete) {
             Text(
                 "Suppression impossible pour l'instant : le groupe de personnages est indisponible ou sa sauvegarde n'est pas confirmée.",
                 color = Brown, fontSize = 14.sp
             )
-        }
-        Row {
-            TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
-            TextButton(onClick = onDelete, enabled = canDelete) { Text("Supprimer", color = if (canDelete) Bad else Brown) }
         }
     }
 }

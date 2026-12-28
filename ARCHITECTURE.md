@@ -86,8 +86,35 @@ Invariant : une fiche référencée par le fichier du groupe existe toujours dan
 - **Nouveau champ persistant** : ajouter au modèle avec ses invariants, au DTO, aux deux sens de `JsonCharacterStore`, incrémenter la version, respecter la politique de migration ci-dessus, tester la migration depuis chaque version précédente.
 - **Actions croisant les deux collections** : uniquement dans `TemplateActions.kt`, en revérifiant les conditions au moment de l'action.
 - **ViewModels** : aucune référence entre eux ; ils ne possèdent ni copie de l'état ni sauvegarde.
+- **Interface graphique** : pictogrammes, couleurs, tailles et espacements validés dans la référence ci-dessous ; pas de dépendance d'icônes.
 - **Périmètre** : pas d'entité ni de refactoring général non demandés ; garder les changements proportionnés (KISS).
 - **Vérification technique** : `testDebugUnitTest` puis `assembleDebug` (voir `README.md`). Les règles de travail avec les agents IA sont dans `CLAUDE.md`.
+
+### Référence graphique (UI)
+
+Choix validés visuellement sur tablette. À respecter, ou à faire évoluer ici en même temps que le code.
+
+**Pictogrammes** : vecteurs XML dans `res/drawable`, teintés à l'affichage, décoratifs (le libellé accessible est porté par le parent). Composants partagés : `StatIcons.kt` (compteurs, maximums, Qualités) et `CardActions.kt` (actions).
+
+| Élément | Pictogramme | Couleur | Taille |
+|---|---|---|---|
+| Points de cœur | cœur (`ic_stat_heart`) | `Bad` | icône 28 dp, valeur 24 sp gras |
+| Points d'amitié | deux personnes (`ic_stat_group`) | `Gold` | icône 28 dp, valeur 24 sp gras |
+| Costaud | haltère (`ic_quality_strong`) | `Terracotta` `#C4673F` | icône 28 dp, valeur 24 sp gras (`Ink`) |
+| Malin | ampoule (`ic_quality_smart`) | `MutedBlue` `#5B7FA6` | icône 28 dp, valeur 24 sp gras (`Ink`) |
+| Mignon | visage souriant (`ic_quality_cute`) | `Mauve` `#9468A8` | icône 28 dp, valeur 24 sp gras (`Ink`) |
+| Maximums (bibliothèque, dialogues d'édition) | cœur et deux personnes | `Bad`, `Gold` | icône 18 dp, valeur 14 sp gras (`Brown`) |
+| Modifier | crayon (`ic_action_edit`) | `Brown` | icône 28 dp, zone tactile 56 dp |
+| Supprimer | poubelle (`ic_action_delete`) | `Bad` | icône 28 dp, zone tactile 56 dp |
+| Hors-jeu | 💤 dans l'en-tête | — | 22 sp |
+
+- **Actions** : 8 dp entre les deux boutons ; icône désactivée = `Brown` à 40 % ; la suppression d'une fiche en jeu reste désactivée sans message (hauteur de carte identique).
+- **Compteurs** : icône et valeur entre les boutons − et + (52 dp minimum), 12 dp entre les deux compteurs.
+- **En-tête de carte** (suivi et bibliothèque) : nom du Chaton en gras (`Brown`, 20 sp), joueuse entre parenthèses en `Ink` à 60 % (suivi), badge « EN JEU » (bibliothèque), puis actions à droite ; noms tronqués après 2 lignes, badge, indicateur et actions toujours visibles.
+- **Rythme vertical d'une fiche de suivi** : pas de marge haute (la zone tactile de 56 dp apporte 14 dp autour de chaque icône), 0 dp entre l'en-tête et les Qualités, 12 dp avant les compteurs, 14 dp en bas ; marges latérales 12 dp. Écart visible ≈ 14 dp entre les trois lignes.
+- **Accessibilité** : chaque valeur est lue en un seul élément (« Points de cœur : 3 sur 5 », « Costaud 3 », « Cœur max 5 »), actions lues « Modifier Moustache » / « Supprimer Moustache », hors-jeu lu « Temporairement hors-jeu ».
+- **Libellés textuels conservés** : formulaires de saisie, sélecteur de fiche et écran de tirage (hors périmètre des pictogrammes).
+- **Origine et licences** : les `ic_quality_*` sont les icônes Lucide `dumbbell`, `lightbulb` et `smile` (aujourd'hui `face-slightly-smiling`), tracés et trait d'origine (2, extrémités arrondies), licence ISC ; `smile` dérive de Feather (MIT). Mentions dans l'en-tête de chaque fichier et textes dans `THIRD_PARTY_LICENSES.md`. Les autres pictogrammes (`ic_stat_*`, `ic_action_*`) sont des tracés de type Material Icons (Apache 2.0) dont la provenance exacte reste à régulariser (voir `ROADMAP.md`).
 
 ## 6. Tests
 
