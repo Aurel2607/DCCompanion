@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.CharacterTemplate
@@ -152,12 +153,22 @@ private fun TemplateCard(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(t.name, color = Brown, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            // Même en-tête que CharacterCard : le nom (poids) cède la place au badge et aux boutons,
+            // qui sont mesurés en premier ; les noms longs sont tronqués après 2 lignes.
+            Text(
+                t.name, color = Brown, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
             if (inPlay) {
-                Box(Modifier.background(Gold, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Box(
+                    Modifier.padding(horizontal = 4.dp)
+                        .background(Gold, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
+            TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
+            TextButton(onClick = onDelete, enabled = canDelete) { Text("Supprimer", color = if (canDelete) Bad else Brown) }
         }
         Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
         Text("Cœur max ${t.heartMax} · Amitié max ${t.friendshipMax}", color = Brown, fontSize = 14.sp)
@@ -168,10 +179,6 @@ private fun TemplateCard(
                 "Suppression impossible pour l'instant : le groupe de personnages est indisponible ou sa sauvegarde n'est pas confirmée.",
                 color = Brown, fontSize = 14.sp
             )
-        }
-        Row {
-            TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
-            TextButton(onClick = onDelete, enabled = canDelete) { Text("Supprimer", color = if (canDelete) Bad else Brown) }
         }
     }
 }
