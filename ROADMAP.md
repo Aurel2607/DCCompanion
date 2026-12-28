@@ -23,7 +23,56 @@
 
 Aucun chantier en cours.
 
-## Prévu / pistes identifiées
+## Prévu : évolutions issues de la première partie réelle
+
+Source : [`REX-01.md`](REX-01.md) (observations, décisions produit, règles métier). Aucun de ces éléments n'est commencé. **L'ordre détaillé des incréments sera fixé après la réflexion sur le cycle de vie des personnages** (voir plus bas) : les regroupements ci-dessous ne sont pas un ordre de réalisation.
+
+### Priorités issues de l'utilisation réelle
+
+Besoins constatés en partie (REX-01, O3 à O5) ou identifiés par la lecture des règles (B3, don de naissance) :
+
+- **Référentiel des talents** (lecture seule) et **talents acquis** par personnage.
+- **Sac de voyage** : cinq objets importants au maximum, librement décrits, acquisition, perte et remplacement.
+- **Don de naissance** : libellé et description.
+- **Réorganisation des cartes personnages** selon le placement des joueurs (donnée de la session, pas du personnage).
+- **Préparation scénaristique et aides à l'improvisation** : besoin majeur, de portée large, à découper avant tout développement.
+
+### Besoins anticipés
+
+Non constatés lors de la première partie (REX-01, B1 et B2), à confirmer à l'usage : persistance des personnages d'une aventure à l'autre et variation de la composition du groupe entre les sessions. Ils motivent le chantier préalable ci-dessous.
+
+### Gestion des personnages
+
+- Référentiel et gestion des talents.
+- Sac de voyage.
+- Don de naissance.
+- Expérience et progression (expérience actuelle et totale, nouveaux talents ; modalités à vérifier dans le livre de base).
+- Grimoire.
+- Biographie et historique (participations, expérience, talents, objets, événements narratifs).
+
+### Animation des parties
+
+- Gestion des sessions et de leurs participants.
+- Réorganisation des cartes personnages.
+- Vue synthétique et fiche détaillée.
+- Clarification des aides aux règles : qualité (seuil), avantage et désavantage (dé en plus ou en moins), relance par objet important ou don pertinent, cumul possible. La pertinence reste appréciée par le MJ et n'est pas automatisée. Le calculateur de succès, peu utilisé, n'est pas à enrichir sans besoin confirmé.
+
+### Accompagnement scénaristique
+
+- Préparation et organisation des scénarios ; gestion des scènes.
+- Cartes et illustrations (la visionneuse de carte, réalisée, en est une première brique).
+- Nuages de mots, pense-bêtes et indices, aides à l'improvisation.
+- Secrets et révélations : piste exploratoire, notamment pour le personnage du MJ.
+
+### Chantier préalable : cycle de vie des personnages
+
+Réflexion architecturale à mener **avant** l'enrichissement important du modèle actuel (nom, joueuse, trois Qualités). Elle porte sur la distinction entre modèle réutilisable, personnage permanent, joueuse, scénario, scène, session et éventuellement campagne, selon les décisions métier de REX-01. Sont exclus à ce stade : figer des classes, des relations techniques ou des formats de persistance, et introduire de l'Event Sourcing. Tout changement de format suivra la politique de migration d'`ARCHITECTURE.md`.
+
+### Séparation logiciel et données
+
+Les référentiels et contenus issus du matériel de jeu vivent dans un dépôt privé distinct du dépôt applicatif (voir `README.md`, « Contenus protégés »). À concevoir : format et contrat des référentiels, déploiement des données sur la tablette, persistance des données évolutives des personnages. Le moteur ne doit dépendre d'aucun contenu embarqué.
+
+## Prévu : autres pistes identifiées
 
 Sans ordre de priorité arrêté :
 
@@ -37,9 +86,14 @@ Sans ordre de priorité arrêté :
 
 ## À arbitrer
 
-- Priorité relative des pistes ci-dessus : à décider après les prochaines parties.
+- Ordre des incréments : à fixer après la réflexion sur le cycle de vie des personnages.
+- Priorité des pistes de « Prévu : autres pistes identifiées » : à décider après les prochaines parties.
+- Format, contrat et emplacement des référentiels externes ; déploiement sur la tablette. La carte SD de la tablette de test (dossier `Documents/DCCompanion`) est disponible comme emplacement possible ; mode d'accès à étudier (sélecteur de fichiers Android ou autre).
+- Modélisation des personnages permanents, des sessions et de l'historique (voir chantier préalable).
+- Avenir de l'écran de tirage, peu utilisé en partie (conserver, simplifier, enrichir).
+- Forme des aides à l'improvisation, des nuages de mots et de la gestion des secrets.
 - Licence de distribution du code : non définie.
-- Rôle futur du nom de joueuse : aujourd'hui uniquement affiché et modifiable ; son usage dans le tirage n'est pas décidé.
+- Rôle futur du nom de joueuse : aujourd'hui uniquement affiché et modifiable ; l'association durable joueuse ↔ Chaton est décidée (REX-01) mais pas sa modélisation.
 
 ## Différé ou écarté (AUDIT-01)
 

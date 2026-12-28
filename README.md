@@ -2,11 +2,11 @@
 
 **Les dés dans les mains des joueurs, les règles à portée du conteur.**
 
-D&C Companion est une application Android d'assistance au maître du jeu pour le jeu de rôle **Donjons & Chatons**.
+D&C Companion est un **compagnon du conteur** pour le jeu de rôle **Donjons & Chatons**, destiné à un **usage privé et familial**. Il a évolué d'un outil d'assistance aux règles vers un outil de préparation et d'animation, à la suite d'une première partie réelle.
 
-Elle est née d'un besoin très concret : faciliter l'animation d'une première partie d'initiation, sans interrompre la narration pour consulter les règles ou effectuer des calculs.
+Il est né d'un besoin très concret : faciliter l'animation d'une première partie d'initiation, sans interrompre la narration pour consulter les règles ou effectuer des calculs. Une première partie réelle a ensuite orienté la vision (voir [`REX-01.md`](REX-01.md)).
 
-L'application ne remplace ni les dés physiques, ni les fiches de personnage, ni le livret de jeu. Elle accompagne le conteur pendant la partie.
+Le jeu physique reste au premier plan : dés, fiches de personnage, livret de jeu et échanges autour de la table. L'application accompagne la **préparation** et l'**animation** des parties, sans se substituer aux joueurs ni au conteur.
 
 ## Documentation
 
@@ -15,9 +15,10 @@ L'application ne remplace ni les dés physiques, ni les fiches de personnage, ni
 | `README.md` (ce fichier) | Vision, philosophie, fonctionnalités vues par l'utilisateur, environnement, construction |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Composants, modèle de données, persistance, invariants, conventions, tests |
 | [`ROADMAP.md`](ROADMAP.md) | Réalisé, en cours, prévu, sujets à arbitrer, éléments écartés |
+| [`REX-01.md`](REX-01.md) | Retour d'expérience de la première partie réelle (observations, enseignements) |
 | [`CLAUDE.md`](CLAUDE.md) | Règles de travail pour les agents IA (Git, tests, maintenance de la documentation) |
 
-Une session de développement (humaine ou IA) devrait lire ces trois documents dans cet ordre avant de modifier le code.
+Une session de développement (humaine ou IA) devrait lire ces quatre documents dans cet ordre (`README.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `REX-01.md`) avant de faire évoluer les fonctionnalités.
 
 ## Fonctionnalités actuelles
 
@@ -40,7 +41,7 @@ Un tableau de bord pour suivre l'état des Chatons :
 
 - création, modification et suppression des personnages ;
 - saisie des trois Qualités : Costaud, Malin et Mignon ;
-- nom de la joueuse (« Joueuse ») affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) et modifiable en cours de partie ; laissé vide, il devient automatiquement `Joueuse1`, `Joueuse2`… (jamais un nom déjà utilisé) ; une même joueuse peut contrôler plusieurs Chatons ;
+- nom de la joueuse (« Joueuse ») affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) et modifiable en cours de partie ; laissé vide, il devient automatiquement `Joueuse1`, `Joueuse2`… (jamais un nom déjà utilisé) ; l'implémentation actuelle autorise une même joueuse à contrôler plusieurs Chatons ; la cible métier retenue est une association durable 1:1 entre une joueuse et un Chaton (voir [`REX-01.md`](REX-01.md)), dont la modélisation reste à concevoir ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
 - indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
@@ -73,12 +74,22 @@ Le tirage en cours et l'onglet sélectionné ne sont pas persistés : une fermet
 
 ## Philosophie
 
-- **Game First** : le jeu et les échanges entre les joueurs restent au premier plan.
-- **Physical Dice First** : les joueurs lancent leurs propres dés.
+- **Game First** : le jeu physique et les échanges entre les joueurs restent au premier plan.
+- **Conteur First** : réduire la charge mentale du maître du jeu ; une fonction nouvelle se juge à l'aide qu'elle lui apporte avant ou pendant la partie.
+- **Physical Dice First** : les joueurs lancent leurs propres dés et calculent eux-mêmes leurs succès.
 - **Local First** : aucune connexion internet nécessaire au fonctionnement actuel.
 - **Tablet First** : une interface pensée pour une tablette en paysage, également utilisable en portrait.
-- **KISS** : privilégier les solutions simples, lisibles et proportionnées aux besoins.
+- **KISS** : privilégier les solutions simples, lisibles et proportionnées aux besoins, et développer progressivement à partir des besoins réels.
 - **Testable by Design** : isoler les règles métier pour les tester indépendamment de l'interface.
+
+### Logiciel et données : deux dépôts
+
+- **Dépôt applicatif public** ([DCCompanion](https://github.com/Aurel2607/DCCompanion), celui-ci) : code du moteur, interfaces, architecture et documentation technique, contrats et formats de données, tests et données fictives.
+- **Dépôt de données privé** (`DCCompanionData`) : référentiels de talents, dons et sorts, fiches et illustrations, cartes et contenus scénaristiques issus du matériel de jeu acquis par le propriétaire du projet.
+
+### Contenus protégés
+
+Le matériel de jeu reste la propriété de ses ayants droit. Les contenus qui en sont issus servent uniquement à un usage privé et familial, et ne doivent apparaître nulle part dans ce dépôt : ni dans le code, ni dans les ressources, ni dans les fixtures de test (qui utilisent des données fictives). Le moteur ne dépend d'aucun contenu de jeu embarqué. Le déploiement des données sur la tablette reste à concevoir (voir [`ROADMAP.md`](ROADMAP.md)).
 
 ## Environnement technique
 
