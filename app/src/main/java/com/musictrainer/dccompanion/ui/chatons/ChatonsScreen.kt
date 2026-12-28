@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.CharactersViewModel
 import com.musictrainer.dccompanion.LoadStatus
+import com.musictrainer.dccompanion.R
+import com.musictrainer.dccompanion.ui.components.CardAction
 import com.musictrainer.dccompanion.playerKey
 import com.musictrainer.dccompanion.ui.characters.CharacterDialog
 import com.musictrainer.dccompanion.ui.characters.PlayerNameDialog
@@ -183,7 +185,7 @@ private fun SectionHeader(title: String, count: Int) {
 
 /**
  * Same visual language as the Partie card (header, Qualities, maximums). Available: Modifier + Supprimer and an
- * "Attribuer" button. Assigned: Modifier, plus "Désattribuer" when not in play (no deletion); "EN JEU" badge when in play.
+ * "Attribuer" button. Assigned: Modifier, plus the "unlink" icon (Désattribuer) when not in play (no deletion); "EN JEU" badge when in play.
  */
 @Composable
 private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit, onUnassign: () -> Unit) {
@@ -211,15 +213,25 @@ private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, o
                     Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
-            if (c.isAvailable) CardActions(c.name, onEdit, onDelete) else CardActions(c.name, onEdit, onDelete, canDelete = false)
+            when {
+                c.isAvailable -> CardActions(c.name, onEdit, onDelete)
+                // En jeu : la désattribution n'est pas autorisée (il faut d'abord retirer le Chaton du jeu).
+                c.isInPlay -> CardActions(c.name, onEdit, onDelete, canDelete = false)
+                else -> CardActions(
+                    c.name, onEdit,
+                    CardAction(R.drawable.ic_action_unlink, "Désattribuer ${c.name}", Brown, onClick = onUnassign)
+                )
+            }
         }
         QualitiesRow(c.strong, c.smart, c.cute, Ink, 24.sp, 28.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatValue(true, Bad, "${c.heartMax}", "Cœur max ${c.heartMax}", Brown, 14.sp, 18.dp)
-            StatValue(false, Gold, "${c.friendshipMax}", "Amitié max ${c.friendshipMax}", Brown, 14.sp, 18.dp)
+            // Points actuels / maximum, en lecture seule : ce sont les données conservées (jamais réinitialisées ici).
+            StatValue(true, Bad, "${c.heart}/${c.heartMax}", "Points de cœur : ${c.heart} sur ${c.heartMax}", Brown, 14.sp, 18.dp)
+            StatValue(
+                false, Gold, "${c.friendship}/${c.friendshipMax}", "Points d'amitié : ${c.friendship} sur ${c.friendshipMax}",
+                Brown, 14.sp, 18.dp
+            )
         }
         if (c.isAvailable) Choice("Attribuer à une joueuse", false, Modifier.fillMaxWidth(), onAssign)
-        // Un Chaton en jeu doit d'abord être retiré du jeu : l'action n'est proposée que hors jeu.
-        if (c.isAssigned && !c.isInPlay) Choice("Désattribuer", false, Modifier.fillMaxWidth(), onUnassign)
     }
 }

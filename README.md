@@ -57,7 +57,8 @@ Un tableau de bord pour animer la partie : seuls les **Chatons en jeu** y figure
 L'ensemble des Chatons, en deux sections :
 
 - **Disponibles** : sans joueuse ; création, modification, suppression (avec confirmation) et attribution à une joueuse (nom saisi, ou `Joueuse1`, `Joueuse2`… si laissé vide) ;
-- **Attribués** : associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible ; **désattribution** (avec confirmation) dès qu'ils ne sont plus en jeu : le Chaton redevient disponible avec toutes ses données, la joueuse est libérée, et une nouvelle attribution ne réinitialise rien ; pas de suppression d'un Chaton attribué (il faut le désattribuer d'abord) ;
+- **Attribués** : associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible ; **désattribution** (icône de maillon brisé à la place de la poubelle, avec confirmation) dès qu'ils ne sont plus en jeu : le Chaton redevient disponible avec toutes ses données, la joueuse est libérée, et une nouvelle attribution ne réinitialise rien ; pas de suppression d'un Chaton attribué (il faut le désattribuer d'abord) ;
+- chaque carte affiche les points de cœur et d'amitié sous la forme actuel/maximum (par exemple 7/10), en lecture seule : ce sont les données conservées, jamais réinitialisées ici ;
 - un Chaton nouvellement créé est disponible ; son attribution est une action distincte, puis sa mise en jeu se fait depuis l'onglet Partie ;
 - une joueuse ne peut être associée qu'à un seul Chaton.
 
@@ -135,4 +136,4 @@ Le jeu original et ses contenus restent la propriété de leurs ayants droit. L'
 
 La licence de distribution du code reste à définir.
 
-Les pictogrammes des Qualités proviennent de [Lucide](https://github.com/lucide-icons/lucide) (licence ISC, et MIT pour l'icône issue de Feather) : voir [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+Les pictogrammes des Qualités et celui de désattribution proviennent de [Lucide](https://github.com/lucide-icons/lucide) (licence ISC, et MIT pour l'icône issue de Feather) : voir [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
