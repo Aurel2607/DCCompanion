@@ -50,7 +50,10 @@ class ResolutionTest(
         assertEquals(id, success, r.success)
         assertEquals(id, triple, r.triple)
     }
+}
 
+/** Not part of the parameterized class above, so it runs once instead of once per resolution vector. */
+class ResolutionIncompleteTest {
     @Test
     fun partialInputIsIncomplete() {
         assertFalse(resolve(4, 2, listOf(2, null, 6), 0).complete)

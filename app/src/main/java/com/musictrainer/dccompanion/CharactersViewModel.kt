@@ -21,7 +21,10 @@ class CharactersViewModel(private val group: CharacterGroupManager) : ViewModel(
     val saveFailed: Boolean get() = group.saveFailed
     val isConfirmedOnDisk: Boolean get() = group.isConfirmedOnDisk
     val templateIdsInPlay: Set<UUID> get() = group.templateIdsInPlay
+    /** For deletion decisions: known only when the group is confirmed on disk. */
     val templatesInPlay: TemplatesInPlay get() = group.templatesInPlay
+    /** For display (badge): the current in-memory group, whatever the state of its save. */
+    val templatesInPlayForDisplay: TemplatesInPlay get() = group.templatesInPlayForDisplay
 
     fun onRetryLoad() = group.onRetryLoad()
     fun onRetrySave() = group.onRetrySave()

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.musictrainer.dccompanion.persistence.CharacterCollectionDto
 import com.musictrainer.dccompanion.persistence.ICharacterStore
 import com.musictrainer.dccompanion.persistence.LoadResult
+import java.util.Collections
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -22,7 +23,9 @@ import kotlinx.coroutines.launch
  */
 class CharacterGroupManager(private val store: ICharacterStore, private val scope: CoroutineScope) {
     private val _characters = mutableStateListOf<Character>()
-    val characters: List<Character> get() = _characters
+
+    /** Live, read-only view: a cast to MutableList cannot modify the collection (it throws). */
+    val characters: List<Character> = Collections.unmodifiableList(_characters)
 
     var loadStatus by mutableStateOf<LoadStatus>(LoadStatus.Loading); private set
 
@@ -76,16 +79,26 @@ class CharacterGroupManager(private val store: ICharacterStore, private val scop
     }
 
     /** Blank name -> first free "ChatonN". */
-    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int) = ifReady {
-        val finalName = name.trim().ifEmpty { nextDefaultName(_characters.map { it.name }) }
-        _characters.add(Character.create(nextId++, finalName, strong, smart, cute))
+    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int) {
+        mutate(nextId + 1) {
+            val finalName = name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }
+            it.add(Character.create(nextId, finalName, strong, smart, cute))
+        }
     }
 
     /** Templates currently used by an active character (their sheets are "in play"). */
     val templateIdsInPlay: Set<UUID> get() = templateIdsOf(_characters)
 
     /**
-     * Same information for callers that must not act on a guess: [TemplatesInPlay.Unknown] unless the group is loaded
+     * Templates in play in the CURRENT in-memory group, for display (e.g. the "EN JEU" badge): a pending or failed
+     * save does not hide a sheet that is really in play. [TemplatesInPlay.Unknown] only while the group is not loaded.
+     * Never use it to allow a deletion: see [templatesInPlay].
+     */
+    val templatesInPlayForDisplay: TemplatesInPlay
+        get() = if (loadStatus == LoadStatus.Ready) TemplatesInPlay.Known(templateIdsInPlay) else TemplatesInPlay.Unknown
+
+    /**
+     * Same information for callers that must not act on a guess (deletion): [TemplatesInPlay.Unknown] unless the group is loaded
      * AND confirmed on disk. Otherwise the disk could still reference a sheet that memory no longer shows.
      */
     val templatesInPlay: TemplatesInPlay
@@ -93,39 +106,60 @@ class CharacterGroupManager(private val store: ICharacterStore, private val scop
 
     /**
      * Creates an independent character from [template]. Refused (false) if that template is already in play
-     * or the collection is not ready, whatever the caller.
+     * (a rule the collection validation enforces) or the collection is not ready, whatever the caller.
      */
-    fun onCharacterAddedFromTemplate(template: CharacterTemplate): Boolean {
-        if (loadStatus != LoadStatus.Ready || template.id in templateIdsInPlay) return false
-        _characters.add(Character.fromTemplate(nextId++, template))
-        persist()
-        return true
-    }
+    fun onCharacterAddedFromTemplate(template: CharacterTemplate): Boolean =
+        mutate(nextId + 1) { it.add(Character.fromTemplate(nextId, template)) }
 
-    /** Blank name keeps the current one; current points are clamped to the new maximums. */
+    /**
+     * Blank name keeps the current one; current points are clamped to the new maximums. Qualities outside 1..6 are
+     * refused: nothing changes and nothing is saved.
+     */
     fun onCharacterEdited(id: Int, name: String, strong: Int, smart: Int, cute: Int) {
         update(id) { it.edited(name.trim().ifEmpty { it.name }, strong, smart, cute) }
     }
 
-    fun onCharacterDeleted(id: Int) = ifReady { _characters.removeAll { it.id == id } }
+    fun onCharacterDeleted(id: Int) {
+        mutate { it.removeAll { c -> c.id == id } }
+    }
 
     fun onHeartChanged(id: Int, delta: Int) = update(id) { it.withHeart(delta) }
 
     fun onFriendshipChanged(id: Int, delta: Int) = update(id) { it.withFriendship(delta) }
 
-    private fun update(id: Int, transform: (Character) -> Character) = ifReady {
-        val i = _characters.indexOfFirst { it.id == id }
-        if (i >= 0) _characters[i] = transform(_characters[i])
+    private fun update(id: Int, transform: (Character) -> Character) {
+        mutate {
+            val i = it.indexOfFirst { c -> c.id == id }
+            if (i >= 0) it[i] = transform(it[i])
+        }
     }
 
-    /** Applies a modification only when the collection is known, then saves it. */
-    private inline fun ifReady(change: () -> Unit) {
-        if (loadStatus != LoadStatus.Ready) return
-        change()
-        persist()
+    /**
+     * The only way the collection changes. Applies [change] to a copy and validates the result with the same rules as
+     * the file format ([CharacterCollectionDto.validate], built on the [Character] invariants) BEFORE touching the
+     * real state. An invalid result (or an unknown/loading collection) changes nothing and triggers no save; so does
+     * a result identical to the current state (no new revision, an existing save failure is left as it is).
+     */
+    private fun mutate(newNextId: Int = nextId, change: (MutableList<Character>) -> Unit): Boolean {
+        if (loadStatus != LoadStatus.Ready) return false
+        val candidate = _characters.toMutableList()
+        val dto = try {
+            change(candidate)
+            CharacterCollectionDto.of(newNextId, candidate).also { it.validate() }
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+        if (newNextId == nextId && candidate == _characters.toList()) return false
+        _characters.clear()
+        _characters.addAll(candidate)
+        nextId = newNextId
+        enqueue(dto)
+        return true
     }
 
-    private fun persist() {
-        saveRequests.trySend(tracker.changed() to CharacterCollectionDto.of(nextId, _characters.toList()))
+    private fun persist() = enqueue(CharacterCollectionDto.of(nextId, _characters.toList()))
+
+    private fun enqueue(dto: CharacterCollectionDto) {
+        saveRequests.trySend(tracker.changed() to dto)
     }
 }

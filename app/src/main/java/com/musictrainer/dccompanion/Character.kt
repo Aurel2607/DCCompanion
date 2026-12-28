@@ -13,6 +13,13 @@ data class Character(
     /** Id of the [CharacterTemplate] this character was created from; null for manually created characters. */
     val templateId: UUID? = null,
 ) {
+    // The single place where the character invariants live: persistence and managers rely on it, not on copies of it.
+    init {
+        require(strong in 1..6 && smart in 1..6 && cute in 1..6) { "Qualities must be between 1 and 6 (character $id)" }
+        require(heart in 0..heartMax) { "Heart points out of range for character $id" }
+        require(friendship in 0..friendshipMax) { "Friendship points out of range for character $id" }
+    }
+
     val heartMax get() = strong + smart
     val friendshipMax get() = cute
 
@@ -20,10 +27,10 @@ data class Character(
     fun withFriendship(delta: Int) = copy(friendship = (friendship + delta).coerceIn(0, friendshipMax))
 
     /** Changes name/qualities; current points are kept, clamped to the new maximums. */
-    fun edited(name: String, strong: Int, smart: Int, cute: Int): Character {
-        val c = copy(name = name, strong = strong, smart = smart, cute = cute)
-        return c.copy(heart = heart.coerceAtMost(c.heartMax), friendship = friendship.coerceAtMost(c.friendshipMax))
-    }
+    fun edited(name: String, strong: Int, smart: Int, cute: Int) = copy(
+        name = name, strong = strong, smart = smart, cute = cute,
+        heart = heart.coerceAtMost(strong + smart), friendship = friendship.coerceAtMost(cute)
+    )
 
     companion object {
         /** New characters start with full points. */

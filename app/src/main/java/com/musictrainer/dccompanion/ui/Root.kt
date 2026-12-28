@@ -47,8 +47,12 @@ fun Root(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> ResolutionScreen(resolutionVm)
-                1 -> CharactersScreen(charactersVm, templatesVm.templates) { putTemplateInPlay(templatesVm, charactersVm, it) }
-                else -> LibraryScreen(templatesVm, charactersVm.templatesInPlay) { deleteTemplate(templatesVm, charactersVm, it) }
+                1 -> CharactersScreen(
+                    charactersVm, templatesVm.templates, templatesVm.loadStatus, templatesVm::onRetryLoad
+                ) { putTemplateInPlay(templatesVm, charactersVm, it) }
+                else -> LibraryScreen(
+                    templatesVm, charactersVm.templatesInPlayForDisplay, charactersVm.templatesInPlay
+                ) { deleteTemplate(templatesVm, charactersVm, it) }
             }
         }
     }

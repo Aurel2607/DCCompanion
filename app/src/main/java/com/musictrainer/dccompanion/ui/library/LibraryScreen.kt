@@ -45,11 +45,19 @@ import com.musictrainer.dccompanion.ui.theme.Gold
 import com.musictrainer.dccompanion.ui.theme.Ink
 
 /**
- * [inPlay] (templates used by active characters) is supplied by the caller. In-play templates cannot be deleted,
- * and nothing can be deleted while the group state is unknown.
+ * Two distinct pieces of group information are supplied by the caller:
+ *  - [inPlay]: templates used by the current in-memory group, only for the "EN JEU" badge;
+ *  - [deletable]: the same information but [TemplatesInPlay.Unknown] unless the group is confirmed on disk,
+ *    which alone decides whether the delete button is enabled.
+ * [onDelete] re-checks everything at click time.
  */
 @Composable
-fun LibraryScreen(vm: CharacterTemplatesViewModel, inPlay: TemplatesInPlay, onDelete: (UUID) -> DeleteResult) {
+fun LibraryScreen(
+    vm: CharacterTemplatesViewModel,
+    inPlay: TemplatesInPlay,
+    deletable: TemplatesInPlay,
+    onDelete: (UUID) -> DeleteResult,
+) {
     var notice by remember { mutableStateOf<String?>(null) }
     val templates = vm.templates
     var creating by remember { mutableStateOf(false) }
@@ -88,7 +96,7 @@ fun LibraryScreen(vm: CharacterTemplatesViewModel, inPlay: TemplatesInPlay, onDe
                 items(templates.toList(), key = { it.id.toString() }) { t ->
                     TemplateCard(
                         t, inPlay = inPlay is TemplatesInPlay.Known && t.id in inPlay.ids,
-                        canDelete = inPlay.allowsDeletionOf(t.id),
+                        canDelete = inPlay.allowsDeletionOf(t.id) && deletable.allowsDeletionOf(t.id),
                         onEdit = { editing = t }, onDelete = { deleting = t }
                     )
                 }

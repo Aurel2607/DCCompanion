@@ -40,6 +40,8 @@ import com.musictrainer.dccompanion.ui.theme.Brown
 fun CharactersScreen(
     vm: CharactersViewModel,
     templates: List<CharacterTemplate>,
+    templatesStatus: LoadStatus,
+    onRetryTemplates: () -> Unit,
     onPutInPlay: (UUID) -> PutInPlayResult,
 ) {
     var notice by remember { mutableStateOf<String?>(null) }
@@ -101,7 +103,7 @@ fun CharactersScreen(
     }
     if (picking) {
         TemplatePickerDialog(
-            templates, vm.templateIdsInPlay,
+            pickerStateOf(templatesStatus, templates), vm.templateIdsInPlay, onRetryTemplates,
             onPick = { notice = onPutInPlay(it.id).message; picking = false },
             onDismiss = { picking = false }
         )

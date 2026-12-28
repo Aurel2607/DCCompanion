@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.musictrainer.dccompanion.persistence.CharacterTemplateCollectionDto
 import com.musictrainer.dccompanion.persistence.ICharacterTemplateStore
 import com.musictrainer.dccompanion.persistence.TemplateLoadResult
+import java.util.Collections
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -23,7 +24,9 @@ class TemplateLibraryManager(
     private val newId: () -> UUID = UUID::randomUUID,
 ) {
     private val _templates = mutableStateListOf<CharacterTemplate>()
-    val templates: List<CharacterTemplate> get() = _templates
+
+    /** Live, read-only view: a cast to MutableList cannot modify the library (it throws). */
+    val templates: List<CharacterTemplate> = Collections.unmodifiableList(_templates)
 
     var loadStatus by mutableStateOf<LoadStatus>(LoadStatus.Loading); private set
     var saveFailed by mutableStateOf(false); private set
@@ -72,20 +75,25 @@ class TemplateLibraryManager(
         if (loadStatus == LoadStatus.Ready) persist()
     }
 
-    /** Blank name -> first free "ChatonN" among templates. Qualities are kept within 1..6. */
-    fun onTemplateAdded(name: String, strong: Int, smart: Int, cute: Int) = ifReady {
-        val finalName = name.trim().ifEmpty { nextDefaultName(_templates.map { it.name }) }
-        _templates.add(CharacterTemplate(newId(), finalName, strong.coerceIn(1, 6), smart.coerceIn(1, 6), cute.coerceIn(1, 6)))
+    /**
+     * Blank name -> first free "ChatonN" among templates. A Quality outside 1..6 is refused (same rule as for
+     * characters): nothing changes and nothing is saved.
+     */
+    fun onTemplateAdded(name: String, strong: Int, smart: Int, cute: Int) {
+        mutate {
+            val finalName = name.trim().ifEmpty { nextDefaultName(it.map { t -> t.name }) }
+            it.add(CharacterTemplate(newId(), finalName, strong, smart, cute))
+        }
     }
 
-    /** Blank name keeps the current one. The id is kept; active characters created from it are not affected. */
-    fun onTemplateEdited(id: UUID, name: String, strong: Int, smart: Int, cute: Int) = ifReady {
-        val i = _templates.indexOfFirst { it.id == id }
-        if (i >= 0) {
-            val t = _templates[i]
-            _templates[i] = t.edited(
-                name.trim().ifEmpty { t.name }, strong.coerceIn(1, 6), smart.coerceIn(1, 6), cute.coerceIn(1, 6)
-            )
+    /** Blank name keeps the current one; a Quality outside 1..6 is refused. The id is kept; active characters created from it are not affected. */
+    fun onTemplateEdited(id: UUID, name: String, strong: Int, smart: Int, cute: Int) {
+        mutate {
+            val i = it.indexOfFirst { t -> t.id == id }
+            if (i >= 0) {
+                val t = it[i]
+                it[i] = t.edited(name.trim().ifEmpty { t.name }, strong, smart, cute)
+            }
         }
     }
 
@@ -95,9 +103,8 @@ class TemplateLibraryManager(
      */
     fun onTemplateDeleted(id: UUID, inPlay: TemplatesInPlay): Boolean {
         if (loadStatus != LoadStatus.Ready || !inPlay.allowsDeletionOf(id)) return false
-        if (!_templates.removeAll { it.id == id }) return false
-        persist()
-        return true
+        if (_templates.none { it.id == id }) return false
+        return mutate { it.removeAll { t -> t.id == id } }
     }
 
     /**
@@ -107,14 +114,31 @@ class TemplateLibraryManager(
     fun templateForPlay(id: UUID): CharacterTemplate? =
         if (isConfirmedOnDisk) _templates.firstOrNull { it.id == id } else null
 
-    /** Applies a modification only when the library is known, then saves it. */
-    private inline fun ifReady(change: () -> Unit) {
-        if (loadStatus != LoadStatus.Ready) return
-        change()
-        persist()
+    /**
+     * The only way the library changes: applies [change] to a copy and validates the result with the same rules as the
+     * file format (unique UUIDs, [CharacterTemplate] invariants) BEFORE touching the real state. An invalid result
+     * (or an unknown/loading library) changes nothing and triggers no save; so does a result identical to the
+     * current state (no new revision, an existing save failure is left as it is).
+     */
+    private fun mutate(change: (MutableList<CharacterTemplate>) -> Unit): Boolean {
+        if (loadStatus != LoadStatus.Ready) return false
+        val candidate = _templates.toMutableList()
+        val dto = try {
+            change(candidate)
+            CharacterTemplateCollectionDto.of(candidate).also { it.validate() }
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+        if (candidate == _templates.toList()) return false
+        _templates.clear()
+        _templates.addAll(candidate)
+        enqueue(dto)
+        return true
     }
 
-    private fun persist() {
-        saveRequests.trySend(tracker.changed() to CharacterTemplateCollectionDto.of(_templates.toList()))
+    private fun persist() = enqueue(CharacterTemplateCollectionDto.of(_templates.toList()))
+
+    private fun enqueue(dto: CharacterTemplateCollectionDto) {
+        saveRequests.trySend(tracker.changed() to dto)
     }
 }

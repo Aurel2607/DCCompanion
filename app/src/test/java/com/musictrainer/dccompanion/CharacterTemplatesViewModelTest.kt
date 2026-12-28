@@ -66,11 +66,23 @@ class CharacterTemplatesViewModelTest {
     }
 
     @Test
-    fun qualitiesAreKeptBetweenOneAndSix() {
-        val vm = CharacterTemplatesViewModel(FakeCharacterTemplateStore(), sequentialIds())
+    fun outOfRangeQualitiesAreRefusedNotClamped() {
+        // Behaviour changed on purpose (FIX-03): this test used to expect clamping to listOf(1, 6, 3).
+        val store = FakeCharacterTemplateStore()
+        val vm = CharacterTemplatesViewModel(store, sequentialIds())
         vm.onTemplateAdded("X", 0, 9, 3)
-        val t = vm.templates.single()
-        assertEquals(listOf(1, 6, 3), listOf(t.strong, t.smart, t.cute))
+        assertTrue(vm.templates.isEmpty())
+        assertTrue(store.saved.isEmpty())
+
+        vm.onTemplateAdded("Ok", 1, 6, 3)                       // bounds themselves stay valid
+        val ok = vm.templates.single()
+        assertEquals(listOf(1, 6, 3), listOf(ok.strong, ok.smart, ok.cute))
+        val saves = store.saved.size
+
+        vm.onTemplateEdited(ok.id, "Y", 7, 2, 2)
+        vm.onTemplateEdited(ok.id, "Y", 2, 0, 2)
+        assertEquals(ok, vm.templates.single())                 // unchanged
+        assertEquals(saves, store.saved.size)                   // nothing saved
     }
 
     @Test(expected = IllegalArgumentException::class)
