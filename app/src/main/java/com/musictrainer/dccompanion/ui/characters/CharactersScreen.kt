@@ -24,15 +24,27 @@ import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.CharacterTemplate
 import com.musictrainer.dccompanion.CharactersViewModel
 import com.musictrainer.dccompanion.LoadStatus
+import com.musictrainer.dccompanion.PutInPlayResult
+import java.util.UUID
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.LoadProblem
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
 
-/** [templates] is the library content, supplied by the caller (this screen does not know the library ViewModel). */
+/**
+ * [templates] is the library content, supplied by the caller (this screen does not know the library ViewModel).
+ * [onPutInPlay] re-checks everything when the user picks a sheet and says why it was refused, if it was.
+ */
 @Composable
-fun CharactersScreen(vm: CharactersViewModel, templates: List<CharacterTemplate>) {
+fun CharactersScreen(
+    vm: CharactersViewModel,
+    templates: List<CharacterTemplate>,
+    templatesStatus: LoadStatus,
+    onRetryTemplates: () -> Unit,
+    onPutInPlay: (UUID) -> PutInPlayResult,
+) {
+    var notice by remember { mutableStateOf<String?>(null) }
     val characters = vm.characters
     var editing by remember { mutableStateOf<Character?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -91,9 +103,16 @@ fun CharactersScreen(vm: CharactersViewModel, templates: List<CharacterTemplate>
     }
     if (picking) {
         TemplatePickerDialog(
-            templates, vm.templateIdsInPlay,
-            onPick = { vm.onCharacterAddedFromTemplate(it); picking = false },
+            pickerStateOf(templatesStatus, templates), vm.templateIdsInPlay, onRetryTemplates,
+            onPick = { notice = onPutInPlay(it.id).message; picking = false },
             onDismiss = { picking = false }
+        )
+    }
+    notice?.let { message ->
+        AlertDialog(
+            onDismissRequest = { notice = null },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } }
         )
     }
     if (creating) {

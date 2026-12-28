@@ -57,11 +57,11 @@ Les trois onglets disposent d'un état indépendant, porté par son propre ViewM
 
 ## Architecture actuelle
 
-Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple : trois ViewModels indépendants (tirage, personnages actifs, bibliothèque de fiches), rattachés à l'Activity, qui n'ont aucune référence les uns vers les autres. `Root` est le seul endroit où des données d'un ViewModel (fiches, fiches en jeu) sont transmises à l'écran d'un autre. Ils exposent des états en lecture seule à l'interface et reçoivent les modifications par des méthodes d'événement (`onXxx`). L'onglet sélectionné est conservé dans `Root` avec `rememberSaveable`. `CharactersViewModel` dépend d'une interface de stockage injectée par constructeur et assemblée dans `MainActivity` par une `ViewModelProvider.Factory` simple, sans framework d'injection.
+Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple. Chaque collection persistante (personnages actifs, bibliothèque de fiches) a **un seul propriétaire dans le processus** : un gestionnaire (`CharacterGroupManager`, `TemplateLibraryManager`) créé une fois par l'`Application`, sans framework d'injection. Il détient l'état courant, le chargement initial, les mutations validées, le suivi des sauvegardes, l'unique écriture ordonnée et la reprise après erreur. Il vit dans un scope lié au processus, jamais à une Activity : détruire une Activity ou un ViewModel n'interrompt aucune sauvegarde et n'en laisse aucune copie périmée. Les ViewModels (tirage, personnages, bibliothèque) sont de simples consommateurs : ils exposent l'état des gestionnaires en lecture seule et leur transmettent les événements (`onXxx`). Ils n'ont aucune référence les uns vers les autres ; `Root` est le seul endroit où des données d'un ViewModel sont transmises à l'écran d'un autre, et `TemplateActions.kt` le seul endroit où les deux collections sont combinées. L'onglet sélectionné est conservé dans `Root` avec `rememberSaveable`.
 
 | Composant | Responsabilité |
 | --- | --- |
-| `MainActivity.kt` | Cycle de vie, création des ViewModels (factory simple pour ceux qui ont un store) et assemblage |
+| `MainActivity.kt` | Cycle de vie, création des ViewModels (factory simple) à partir des gestionnaires de l'`Application` |
 | `ui/Root.kt` | Navigation entre les trois onglets et orchestration des données échangées entre écrans |
 | `ui/resolution/` | Onglet Tirage : `ResolutionScreen.kt` (écran), `DiceInput.kt` (saisie des dés), `RulesPanel.kt` (pense-bête des règles) |
 | `ui/characters/` | Onglet Suivi : `CharactersScreen.kt` (écran, états de chargement et de sauvegarde), `CharacterCard.kt` (carte et compteurs), `CharacterDialog.kt` (formulaire nom et Qualités, partagé avec la bibliothèque), `AddCharacterDialogs.kt` (choix manuel ou fiche, sélecteur de fiche) |
@@ -69,8 +69,12 @@ Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple 
 | `ui/components/CommonComponents.kt` | Composants partagés : `Panel`, `Label`, `Choice`, `BigButton`, `LoadProblem`, `Banner` |
 | `ui/theme/Palette.kt` | Couleurs de l'ambiance parchemin |
 | `ResolutionViewModel.kt` | État du tirage : Qualité, difficulté, circonstances, dés, amitié dépensée, résolution, réinitialisation |
-| `CharactersViewModel.kt` | État du suivi : liste des personnages, identifiants, noms automatiques, ajout (manuel ou depuis une fiche), modification, suppression, compteurs, fiches en jeu |
-| `CharacterTemplatesViewModel.kt` | État de la bibliothèque : fiches, création (génération de l'UUID), modification, suppression protégée |
+| `CharactersViewModel.kt` | Consommateur de `CharacterGroupManager` : expose les personnages, l'état de chargement et de sauvegarde, les fiches en jeu (pour l'affichage, et pour la suppression : confirmées sur disque) ; transmet les événements |
+| `CharacterTemplatesViewModel.kt` | Consommateur de `TemplateLibraryManager` : expose les fiches et l'état de chargement et de sauvegarde ; transmet les événements |
+| `DCCompanionApp.kt` | `Application` : assemble un gestionnaire par fichier (scope valable pour tout le processus, sans framework d'injection) |
+| `CharacterGroupManager.kt`, `TemplateLibraryManager.kt` | Propriétaire unique de chaque collection : état, chargement, mutations validées (copie candidate validée avant tout changement, aucun effet si invalide ou identique), `SaveTracker`, écriture ordonnée, erreurs et reprise ; collections exposées en lecture seule |
+| `SaveTracker.kt` | Révision en mémoire et révision confirmée sur disque : distingue sauvegarde en attente, en cours, en échec ou réussie |
+| `TemplateActions.kt` | Mise en jeu et suppression d'une fiche : combine les deux collections et revérifie toutes les conditions au moment de l'action |
 | `persistence/ICharacterStore.kt` | Contrat de chargement (`Missing`, `Loaded`, `Failed`) et de sauvegarde (`Result<Unit>`) |
 | `persistence/JsonCharacterStore.kt` | Stockage dans `characters.json` (stockage interne privé), hors du thread UI, écriture atomique par fichier temporaire puis déplacement |
 | `persistence/CharacterCollectionDto.kt` | Données sérialisables (version du format, prochain identifiant, personnages avec référence facultative à leur fiche) et leur validation, sans logique métier |
@@ -95,11 +99,14 @@ Les règles métier restent dans `Resolution.kt` et `Character.kt`, séparées d
 
 ### Persistance des personnages
 
-- Chaque modification est sauvegardée automatiquement ; seul le dernier état est écrit, dans l'ordre, par un unique consommateur.
+- Chaque modification valide est sauvegardée automatiquement ; seul le dernier état est écrit, dans l'ordre, par un unique consommateur par fichier (jamais d'écritures concurrentes). Une modification invalide ou sans effet ne change rien et ne déclenche aucune sauvegarde.
 - Le fichier contient la version du format, le prochain identifiant et, pour chaque personnage, son identifiant, son nom, ses trois Qualités et ses points courants. Les maximums de cœur et d'amitié sont recalculés par les règles métier.
 - Fichier absent : première utilisation, collection vide.
 - Fichier corrompu, incomplet, d'une version incompatible ou incohérent : erreur de chargement. Le fichier est préservé, la collection est verrouillée (aucune modification ni sauvegarde) et l'utilisateur peut réessayer.
 - Échec de sauvegarde : l'état reste en mémoire, un bandeau informe l'utilisateur et permet de réessayer.
+- Une fiche n'est supprimable que si le groupe est chargé, confirmé sur disque (aucune sauvegarde en attente, en cours ou en échec) et ne l'utilise pas ; elle n'est mise en jeu que si elle existe encore et si la bibliothèque est confirmée sur disque. Le badge « EN JEU » reflète le groupe en mémoire.
+- Les identifiants UUID sont comparés comme UUID (la casse n'importe pas) ; seule la forme canonique est acceptée. `nextId` doit être au moins 1. Les Qualités doivent être comprises entre 1 et 6 (sinon la modification est refusée). Un fichier invalide est refusé et préservé.
+- Limite acceptée : si le système tue brutalement le processus avant la fin d'une écriture, la dernière modification peut être perdue. Aucune durabilité absolue n'est promise.
 - Le tirage et l'onglet sélectionné ne sont pas persistés.
 
 ## Construction du projet
@@ -143,9 +150,34 @@ Les tests unitaires couvrent notamment :
 
 - la bibliothèque : création, modification et suppression des fiches, UUID générés une seule fois et restaurés, catalogue recréé sans collision, instanciation d'un personnage depuis une fiche, refus d'une seconde instanciation, nouvelle instanciation après retrait du groupe, indépendance entre fiche et personnage, protection des fiches en jeu ou lorsque l'état du groupe est inconnu, persistance du catalogue et migration de `characters.json`.
 
-La suite compte actuellement 119 tests JVM, tous réussis.
+- le cycle de vie des sauvegardes : destruction d'un ViewModel pendant une écriture suspendue, ViewModels partageant une même collection, absence d'écritures concurrentes, suivi et erreurs conservés ;
+- la cohérence entre les deux fichiers : suppression et mise en jeu refusées tant que la sauvegarde concernée n'est pas confirmée ;
+- la validation des données : doublons d'UUID de casse différente, invariants des Qualités et des points, modifications invalides ou sans effet sans sauvegarde, collections en lecture seule, états du sélecteur de fiches.
 
-La conservation des données lors des changements d'onglet et des rotations, ainsi que la sauvegarde et la restauration des personnages après fermeture complète de l'application, ont été validées manuellement sur une tablette Lenovo, de même que la bibliothèque de fiches, la migration des données et leur persistance. La validation de l'ergonomie se poursuit en conditions réelles de jeu.
+La suite compte actuellement 158 tests JVM, tous réussis.
+
+La conservation des données lors des changements d'onglet et des rotations, ainsi que la sauvegarde et la restauration des personnages après fermeture complète de l'application, ont été validées manuellement sur une tablette Lenovo, de même que la bibliothèque de fiches, la migration des données et leur persistance. La validation de l'ergonomie se poursuit en conditions réelles de jeu. La revue AUDIT-01 a été validée sur la même tablette.
+
+## Audit AUDIT-01
+
+Une revue indépendante (Codex) a été menée sur le code ; les corrections ont été regroupées dans une branche dédiée, puis fusionnées dans `main`.
+
+**Corrigés**
+
+- DC-01 : cohérence entre le groupe actif et la bibliothèque (suppression et mise en jeu conditionnées à la confirmation disque) ;
+- DC-02 et DC-09 : propriétaire unique par fichier à l'échelle de l'application, sauvegardes non annulées par la destruction d'un ViewModel, plus de copies périmées ;
+- DC-04 : unicité des UUID comparés comme UUID ;
+- DC-07 : états distincts du sélecteur de fiches (chargement, erreur avec réessai, vide, disponible) ;
+- DC-08 : tests d'ordonnancement des sauvegardes renforcés, test redondant sorti de la classe paramétrée ;
+- DC-11 : invariants métier protégés (Qualités, points, identifiants, `nextId`), mutations validées avant sauvegarde, collections en lecture seule ;
+- constats de contre-revue : validation de `nextId`, modifications sans effet sans sauvegarde, badge « EN JEU » distinct de l'autorisation de suppression.
+
+**Volontairement différés ou écartés**
+
+- DC-03 : réussite avec complication, non confirmée par les règles du livret d'initiation (moteur de résolution inchangé) ;
+- DC-05 : accessibilité des dés ;
+- DC-06 : conservation des formulaires à la rotation ;
+- DC-10 : ergonomie des petites fenêtres.
 
 ## État du projet
 

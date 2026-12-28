@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.CharacterTemplate
+import com.musictrainer.dccompanion.LoadStatus
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.Choice
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -45,11 +46,26 @@ internal fun AddCharacterDialog(onManual: () -> Unit, onFromTemplate: () -> Unit
     )
 }
 
+/** What the template picker can show: an unreadable or loading library must never look like an empty one. */
+internal sealed interface PickerState {
+    data object Loading : PickerState
+    data class Failed(val message: String) : PickerState
+    data object Empty : PickerState
+    data class Available(val templates: List<CharacterTemplate>) : PickerState
+}
+
+internal fun pickerStateOf(status: LoadStatus, templates: List<CharacterTemplate>): PickerState = when (status) {
+    LoadStatus.Loading -> PickerState.Loading
+    is LoadStatus.Failed -> PickerState.Failed(status.message)
+    LoadStatus.Ready -> if (templates.isEmpty()) PickerState.Empty else PickerState.Available(templates)
+}
+
 /** Lists library templates; those already in play are shown as unavailable. */
 @Composable
 internal fun TemplatePickerDialog(
-    templates: List<CharacterTemplate>,
+    state: PickerState,
     inPlayIds: Set<UUID>,
+    onRetry: () -> Unit,
     onPick: (CharacterTemplate) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -59,9 +75,19 @@ internal fun TemplatePickerDialog(
         title = { Text("Choisir une fiche") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (templates.isEmpty()) {
-                    Text("Aucune fiche dans la bibliothèque.", color = Brown, fontSize = 16.sp)
+                when (state) {
+                    PickerState.Loading -> Text("Chargement de la bibliothèque…", color = Brown, fontSize = 16.sp)
+                    is PickerState.Failed -> {
+                        Text(
+                            "Impossible de lire la bibliothèque enregistrée. Le fichier est préservé et rien n'est modifié.",
+                            color = Brown, fontSize = 16.sp
+                        )
+                        TextButton(onClick = onRetry) { Text("Réessayer") }
+                    }
+                    PickerState.Empty -> Text("Aucune fiche dans la bibliothèque.", color = Brown, fontSize = 16.sp)
+                    is PickerState.Available -> Unit
                 }
+                val templates = (state as? PickerState.Available)?.templates.orEmpty()
                 templates.forEach { t ->
                     val label = "${t.name} — Costaud ${t.strong} · Malin ${t.smart} · Mignon ${t.cute}"
                     if (t.id in inPlayIds) {
