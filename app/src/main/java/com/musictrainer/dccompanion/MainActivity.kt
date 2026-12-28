@@ -34,7 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,12 +58,13 @@ private val Gold = Color(0xFFD9A441)
 private val Idle = Color(0xFFEBDDB5)
 
 class MainActivity : ComponentActivity() {
-    private val vm: MainViewModel by viewModels()
+    private val resolutionVm: ResolutionViewModel by viewModels()
+    private val charactersVm: CharactersViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme { Root(vm) }
+            MaterialTheme { Root(resolutionVm, charactersVm) }
         }
     }
 }
@@ -73,17 +74,17 @@ private val difficulties = listOf("Facile", "Moyenne", "Difficile", "Légendaire
 private val circumstances = listOf("Désavantage", "Normal", "Avantage")
 
 @Composable
-fun DCScreen(vm: MainViewModel) {
-    var qualityType by vm::qualityType
-    var qualityValue by vm::qualityValue
-    var difficulty by vm::difficulty // difficulty = index + 1
-    var circ by vm::circ // dice count = index + 2
-    var friendship by vm::friendship
+fun ResolutionScreen(vm: ResolutionViewModel) {
+    val qualityType = vm.qualityType
+    val qualityValue = vm.qualityValue
+    val difficulty = vm.difficulty // difficulty = index + 1
+    val circ = vm.circumstances // dice count = index + 2
+    val friendship = vm.friendship
     val dice = vm.dice
 
-    val diceCount = circ + 2
-    val values = dice.take(diceCount)
-    val res = resolve(qualityValue, difficulty, values, friendship)
+    val diceCount = vm.diceCount
+    val values = vm.activeDice
+    val res = vm.resolution
     val allFilled = res.complete
     val natural = res.natural
     val total = res.total
@@ -94,26 +95,24 @@ fun DCScreen(vm: MainViewModel) {
     val settings = @Composable {
         Panel("Paramètres") {
             Label("Qualité")
-            ChoiceRow(qualities, qualityType) { qualityType = it }
+            ChoiceRow(qualities, qualityType) { vm.onQualityTypeSelected(it) }
             Label("Valeur de ${qualities[qualityType]}")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..6).forEach { v ->
-                    Choice(v.toString(), qualityValue == v, Modifier.weight(1f)) { qualityValue = v }
+                    Choice(v.toString(), qualityValue == v, Modifier.weight(1f)) { vm.onQualityValueSelected(v) }
                 }
             }
             Label("Difficulté")
-            ChoiceRow(difficulties.mapIndexed { i, s -> "$s (${i + 1})" }, difficulty - 1) { difficulty = it + 1 }
+            ChoiceRow(difficulties.mapIndexed { i, s -> "$s (${i + 1})" }, difficulty - 1) { vm.onDifficultySelected(it + 1) }
             Label("Circonstances")
-            ChoiceRow(circumstances.mapIndexed { i, s -> "$s (${i + 2} dés)" }, circ) { circ = it }
+            ChoiceRow(circumstances.mapIndexed { i, s -> "$s (${i + 2} dés)" }, circ) { vm.onCircumstancesSelected(it) }
         }
     }
 
     val diceInput = @Composable {
         Panel("Dés (${qualities[qualityType]} $qualityValue)") {
             for (i in 0 until diceCount) {
-                DieRow(i + 1, dice[i], qualityValue) { picked ->
-                    dice[i] = if (dice[i] == picked) null else picked
-                }
+                DieRow(i + 1, dice[i], qualityValue) { picked -> vm.onDieSelected(i, picked) }
             }
         }
     }
@@ -122,12 +121,12 @@ fun DCScreen(vm: MainViewModel) {
         Panel("Résultat") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Succès amitié : ", color = Ink, fontSize = 18.sp)
-                BigButton("−") { if (friendship > 0) friendship-- }
+                BigButton("−") { vm.onFriendshipChanged(-1) }
                 Text(
                     "$friendship", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                BigButton("+") { if (friendship < 4) friendship++ }
+                BigButton("+") { vm.onFriendshipChanged(+1) }
             }
             if (!allFilled) {
                 Text(
@@ -162,10 +161,7 @@ fun DCScreen(vm: MainViewModel) {
                     }
                 }
             }
-            BigButton("Nouveau test", Modifier.fillMaxWidth()) {
-                for (i in dice.indices) dice[i] = null
-                friendship = 0
-            }
+            BigButton("Nouveau test", Modifier.fillMaxWidth()) { vm.onNewTest() }
         }
     }
 
@@ -191,21 +187,22 @@ fun DCScreen(vm: MainViewModel) {
 }
 
 @Composable
-fun Root(vm: MainViewModel) {
-    val tab = vm.tab
+fun Root(resolutionVm: ResolutionViewModel, charactersVm: CharactersViewModel) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(Parchment).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Choice("Tirage", tab == 0, Modifier.weight(1f)) { vm.tab = 0 }
-            Choice("Suivi personnages", tab == 1, Modifier.weight(1f)) { vm.tab = 1 }
+            Choice("Tirage", tab == 0, Modifier.weight(1f)) { tab = 0 }
+            Choice("Suivi personnages", tab == 1, Modifier.weight(1f)) { tab = 1 }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (tab == 0) DCScreen(vm) else CharactersScreen(vm.characters) { vm.newId() }
+            if (tab == 0) ResolutionScreen(resolutionVm) else CharactersScreen(charactersVm)
         }
     }
 }
 
 @Composable
-fun CharactersScreen(characters: MutableList<Character>, newId: () -> Int) {
+fun CharactersScreen(vm: CharactersViewModel) {
+    val characters = vm.characters
     var editing by remember { mutableStateOf<Character?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Character?>(null) }
@@ -230,7 +227,8 @@ fun CharactersScreen(characters: MutableList<Character>, newId: () -> Int) {
                 items(characters.toList(), key = { it.id }) { c ->
                     CharacterCard(
                         c,
-                        onChange = { new -> characters.indexOfFirst { it.id == c.id }.let { if (it >= 0) characters[it] = new } },
+                        onHeart = { vm.onHeartChanged(c.id, it) },
+                        onFriendship = { vm.onFriendshipChanged(c.id, it) },
                         onEdit = { editing = c },
                         onDelete = { deleting = c }
                     )
@@ -241,15 +239,13 @@ fun CharactersScreen(characters: MutableList<Character>, newId: () -> Int) {
 
     if (creating) {
         CharacterDialog(null, onDismiss = { creating = false }) { name, s, m, c ->
-            val finalName = name.ifBlank { nextDefaultName(characters.map { it.name }) }
-            characters.add(Character.create(newId(), finalName, s, m, c))
+            vm.onCharacterAdded(name, s, m, c)
             creating = false
         }
     }
     editing?.let { target ->
         CharacterDialog(target, onDismiss = { editing = null }) { name, s, m, c ->
-            val i = characters.indexOfFirst { it.id == target.id }
-            if (i >= 0) characters[i] = characters[i].edited(name.ifBlank { characters[i].name }, s, m, c)
+            vm.onCharacterEdited(target.id, name, s, m, c)
             editing = null
         }
     }
@@ -259,7 +255,7 @@ fun CharactersScreen(characters: MutableList<Character>, newId: () -> Int) {
             title = { Text("Supprimer ?") },
             text = { Text("Supprimer le personnage « ${target.name} » ?") },
             confirmButton = {
-                TextButton(onClick = { characters.removeAll { it.id == target.id }; deleting = null }) {
+                TextButton(onClick = { vm.onCharacterDeleted(target.id); deleting = null }) {
                     Text("Supprimer", color = Bad)
                 }
             },
@@ -269,7 +265,7 @@ fun CharactersScreen(characters: MutableList<Character>, newId: () -> Int) {
 }
 
 @Composable
-private fun CharacterCard(c: Character, onChange: (Character) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
             .border(2.dp, Brown, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -285,9 +281,9 @@ private fun CharacterCard(c: Character, onChange: (Character) -> Unit, onEdit: (
             color = Ink, fontSize = 15.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Counter("Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onChange(c.withHeart(it)) }
+            Counter("Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onHeart(it) }
             Counter("Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {
-                onChange(c.withFriendship(it))
+                onFriendship(it)
             }
         }
         if (c.heart == 0) {

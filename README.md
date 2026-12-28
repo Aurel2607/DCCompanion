@@ -33,7 +33,7 @@ Un tableau de bord pour suivre l'état des Chatons :
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
 - indication d'un personnage temporairement hors-jeu.
 
-Les deux onglets disposent d'un état indépendant. Le ViewModel conserve les données lors des changements d'onglet et est conçu pour les conserver lors d'une rotation de l'écran.
+Les deux onglets disposent d'un état indépendant, porté par son propre ViewModel. Les données sont conservées lors des changements d'onglet et des rotations de l'écran.
 
 ## Philosophie
 
@@ -46,18 +46,19 @@ Les deux onglets disposent d'un état indépendant. Le ViewModel conserve les do
 
 ## Architecture actuelle
 
-Le prototype repose sur Kotlin, Jetpack Compose et un ViewModel Android.
+Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple : deux ViewModels indépendants, rattachés à l'Activity, qui n'ont aucune référence l'un vers l'autre. Ils exposent des états en lecture seule à l'interface et reçoivent les modifications par des méthodes d'événement (`onXxx`). L'onglet sélectionné est conservé dans `Root` avec `rememberSaveable`.
 
 | Composant | Responsabilité |
 | --- | --- |
-| `MainActivity.kt` | Présentation Compose et navigation entre les onglets |
-| `MainViewModel.kt` | État du tirage et suivi des personnages |
+| `MainActivity.kt` | Présentation Compose, navigation entre les onglets (`Root`, `ResolutionScreen`, `CharactersScreen`) |
+| `ResolutionViewModel.kt` | État du tirage : Qualité, difficulté, circonstances, dés, amitié dépensée, résolution, réinitialisation |
+| `CharactersViewModel.kt` | État du suivi : liste des personnages, identifiants, noms automatiques, ajout, modification, suppression, compteurs |
 | `Resolution.kt` | Calcul déterministe des résultats des tests |
-| `Character.kt` | Données et règles de suivi des personnages |
-| `ResolutionTest.kt` | Tests unitaires de résolution |
-| `CharacterTest.kt` | Tests unitaires de suivi des personnages |
+| `Character.kt` | Données et règles de suivi des personnages, génération des noms par défaut |
+| `ResolutionTest.kt`, `CharacterTest.kt`, `DefaultNameTest.kt` | Tests unitaires des règles métier |
+| `ResolutionViewModelTest.kt`, `CharactersViewModelTest.kt` | Tests unitaires des responsabilités des ViewModels |
 
-Les règles métier sont séparées de l'interface et peuvent être validées par des tests JVM.
+Les règles métier restent dans `Resolution.kt` et `Character.kt`, séparées de l'interface et des ViewModels, et sont validées par des tests JVM. Il n'y a ni repository, ni persistance, ni injection de dépendances à ce stade.
 
 ## Construction du projet
 
@@ -93,15 +94,19 @@ Les tests unitaires couvrent notamment :
 - les tests avec deux, trois ou quatre dés ;
 - les triples, y compris lors d'un échec ;
 - les succès supplémentaires liés à l'amitié ;
-- les maximums et les bornes des compteurs de personnage.
+- les maximums et les bornes des compteurs de personnage ;
+- la génération des noms par défaut ;
+- les responsabilités de chaque ViewModel (saisie des dés, recalcul du résultat, réinitialisation, ajout, modification et suppression de personnages).
 
-La validation de l'ergonomie et du cycle de vie Android se poursuit sur une tablette Lenovo, en conditions réelles de jeu.
+La suite compte actuellement 54 tests JVM, tous réussis.
+
+La conservation des données lors des changements d'onglet et des rotations a été validée manuellement sur une tablette Lenovo. La validation de l'ergonomie se poursuit en conditions réelles de jeu.
 
 ## État du projet
 
 D&C Companion est un prototype en cours de consolidation.
 
-Les fonctionnalités de tirage et de suivi des personnages sont implémentées. L'état est conservé en mémoire dans le ViewModel ; aucune persistance sur disque n'est encore intégrée. Une destruction du processus ou une fermeture complète de l'application peut donc entraîner la perte de la session.
+Les fonctionnalités de tirage et de suivi des personnages sont implémentées. L'état est conservé en mémoire dans les ViewModels ; aucune persistance sur disque n'est encore intégrée. Une destruction du processus ou une fermeture complète de l'application peut donc entraîner la perte de la session.
 
 ## Orientations envisagées
 
