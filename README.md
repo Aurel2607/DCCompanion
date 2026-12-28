@@ -108,3 +108,5 @@ D&C Companion est un projet indépendant et non officiel. Il n'est ni affilié n
 Le jeu original et ses contenus restent la propriété de leurs ayants droit. L'application est conçue comme un outil complémentaire et nécessite les règles et le matériel de jeu appropriés.
 
 La licence de distribution du code reste à définir.
+
+Les pictogrammes des Qualités proviennent de [Lucide](https://github.com/lucide-icons/lucide) (licence ISC, et MIT pour l'icône issue de Feather) : voir [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).

@@ -33,12 +33,19 @@ import com.musictrainer.dccompanion.ui.theme.Card
 import com.musictrainer.dccompanion.ui.theme.Gold
 import com.musictrainer.dccompanion.ui.theme.Ink
 
+// Rythme vertical de la fiche : les icônes d'action (28 dp) sont centrées dans une zone tactile de 56 dp, soit
+// 14 dp de marge invisible au-dessus et au-dessous. Le haut de la carte n'ajoute donc pas de marge, et l'écart
+// visible entre l'en-tête et les Qualités (≈ 14 dp) est repris entre les Qualités et les compteurs.
+private val CardSideInset = 12.dp
+private val CardBottomInset = 14.dp
+private val CountersTopGap = 12.dp
+
 @Composable
 internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
-            .border(2.dp, Brown, RoundedCornerShape(14.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .border(2.dp, Brown, RoundedCornerShape(14.dp))
+            .padding(start = CardSideInset, end = CardSideInset, top = 0.dp, bottom = CardBottomInset)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Nom du Chaton (gras) suivi de la joueuse (atténuée) dans un seul texte :
@@ -65,7 +72,7 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
             CardActions(c.name, onEdit, onDelete)
         }
         QualitiesRow(c.strong, c.smart, c.cute, Ink, 24.sp, 28.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(top = CountersTopGap), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Counter(true, "Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onHeart(it) }
             Counter(false, "Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {
                 onFriendship(it)
