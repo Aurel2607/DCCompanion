@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,7 +36,7 @@ fun Root(
     templatesVm: CharacterTemplatesViewModel,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize().background(Parchment).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Parchment).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("Tirage", tab == 0, Modifier.weight(1f)) { tab = 0 }
             Choice("Suivi personnages", tab == 1, Modifier.weight(1f)) { tab = 1 }

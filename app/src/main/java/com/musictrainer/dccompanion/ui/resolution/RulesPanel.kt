@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,6 +35,9 @@ private val rulesFriendship = listOf(
     "Récupération : nuit paisible en bonne compagnie, soirée agréable entre amis ou spectacle partagé.",
 )
 
+private val THREE_COLUMNS_MIN_WIDTH = 640.dp
+private val TWO_COLUMNS_MIN_WIDTH = 520.dp
+
 @Composable
 private fun RuleSection(title: String, items: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -44,11 +46,18 @@ private fun RuleSection(title: String, items: List<String>) {
     }
 }
 
+/** Layout adapts to the width actually available: three columns, then two, then a single stacked column. */
 @Composable
 internal fun RulesPanel() {
     Panel("Règles essentielles") {
         BoxWithConstraints {
-            if (maxWidth >= 520.dp) {
+            if (maxWidth >= THREE_COLUMNS_MIN_WIDTH) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f)) { RuleSection("Actions", rulesActions) }
+                    Column(Modifier.weight(1f)) { RuleSection("Points de cœur", rulesHeart) }
+                    Column(Modifier.weight(1f)) { RuleSection("Points d'amitié", rulesFriendship) }
+                }
+            } else if (maxWidth >= TWO_COLUMNS_MIN_WIDTH) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f)) { RuleSection("Actions", rulesActions) }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
