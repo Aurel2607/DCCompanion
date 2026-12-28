@@ -30,7 +30,7 @@ class CharactersFromTemplateTest {
         assertTrue(vm.onCharacterAddedFromTemplate(minou))
         val c = vm.characters.last()
         assertEquals(2, c.id) // new numeric id for the active character
-        assertEquals(Character(2, "Minou", 4, 2, 5, heart = 6, friendship = 5, templateId = minou.id), c)
+        assertEquals(Character(2, "Minou", 4, 2, 5, heart = 6, friendship = 5, templateId = minou.id, playerName = "Joueuse2"), c)
     }
 
     @Test

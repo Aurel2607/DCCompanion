@@ -29,11 +29,14 @@ enum class DeleteResult(val message: String?) {
     Unavailable("Suppression impossible : la fiche n'existe plus ou la bibliothèque est indisponible."),
 }
 
-fun putTemplateInPlay(library: CharacterTemplatesViewModel, group: CharactersViewModel, id: UUID): PutInPlayResult {
+/** [playerName] blank -> first free "JoueuseN". */
+fun putTemplateInPlay(
+    library: CharacterTemplatesViewModel, group: CharactersViewModel, id: UUID, playerName: String = "",
+): PutInPlayResult {
     if (!library.isConfirmedOnDisk) return PutInPlayResult.LibraryNotConfirmed
     val template = library.templateForPlay(id) ?: return PutInPlayResult.TemplateGone
     if (group.loadStatus != LoadStatus.Ready) return PutInPlayResult.GroupUnavailable
-    return if (group.onCharacterAddedFromTemplate(template)) PutInPlayResult.Done else PutInPlayResult.AlreadyInPlay
+    return if (group.onCharacterAddedFromTemplate(template, playerName)) PutInPlayResult.Done else PutInPlayResult.AlreadyInPlay
 }
 
 fun deleteTemplate(library: CharacterTemplatesViewModel, group: CharactersViewModel, id: UUID): DeleteResult {

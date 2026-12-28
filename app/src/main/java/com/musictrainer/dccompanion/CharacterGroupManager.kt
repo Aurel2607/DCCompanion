@@ -78,13 +78,19 @@ class CharacterGroupManager(private val store: ICharacterStore, private val scop
         if (loadStatus == LoadStatus.Ready) persist()
     }
 
-    /** Blank name -> first free "ChatonN". */
-    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int) {
+    /**
+     * Blank name -> first free "ChatonN". Blank [playerName] -> first "JoueuseN" not used by an active character;
+     * a name typed by hand is kept even if already used (one player may control several characters).
+     */
+    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") {
         mutate(nextId + 1) {
             val finalName = name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }
-            it.add(Character.create(nextId, finalName, strong, smart, cute))
+            it.add(Character.create(nextId, finalName, strong, smart, cute, playerNameFor(playerName, it)))
         }
     }
+
+    private fun playerNameFor(typed: String, existing: List<Character>) =
+        typed.trim().ifEmpty { nextDefaultPlayerName(existing.map { it.playerName }) }
 
     /** Templates currently used by an active character (their sheets are "in play"). */
     val templateIdsInPlay: Set<UUID> get() = templateIdsOf(_characters)
@@ -108,15 +114,15 @@ class CharacterGroupManager(private val store: ICharacterStore, private val scop
      * Creates an independent character from [template]. Refused (false) if that template is already in play
      * (a rule the collection validation enforces) or the collection is not ready, whatever the caller.
      */
-    fun onCharacterAddedFromTemplate(template: CharacterTemplate): Boolean =
-        mutate(nextId + 1) { it.add(Character.fromTemplate(nextId, template)) }
+    fun onCharacterAddedFromTemplate(template: CharacterTemplate, playerName: String = ""): Boolean =
+        mutate(nextId + 1) { it.add(Character.fromTemplate(nextId, template, playerNameFor(playerName, it))) }
 
     /**
-     * Blank name keeps the current one; current points are clamped to the new maximums. Qualities outside 1..6 are
-     * refused: nothing changes and nothing is saved.
+     * Blank name or blank [playerName] keeps the current one; current points are clamped to the new maximums.
+     * Qualities outside 1..6 are refused: nothing changes and nothing is saved.
      */
-    fun onCharacterEdited(id: Int, name: String, strong: Int, smart: Int, cute: Int) {
-        update(id) { it.edited(name.trim().ifEmpty { it.name }, strong, smart, cute) }
+    fun onCharacterEdited(id: Int, name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") {
+        update(id) { it.edited(name.trim().ifEmpty { it.name }, strong, smart, cute, playerName.trim().ifEmpty { it.playerName }) }
     }
 
     fun onCharacterDeleted(id: Int) {

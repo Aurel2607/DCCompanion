@@ -29,6 +29,7 @@ Un tableau de bord pour suivre l'état des Chatons :
 
 - création, modification et suppression des personnages ;
 - saisie des trois Qualités : Costaud, Malin et Mignon ;
+- nom de la joueuse (« Joueuse ») affiché sous celui du Chaton, modifiable en cours de partie ; laissé vide, il devient automatiquement `Joueuse1`, `Joueuse2`… (jamais un nom déjà utilisé) ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
 - indication d'un personnage temporairement hors-jeu.
@@ -94,7 +95,7 @@ Les règles métier restent dans `Resolution.kt` et `Character.kt`, séparées d
 - Chaque fiche est identifiée par un UUID aléatoire, généré une seule fois à sa création puis conservé à chaque modification et sauvegarde. Il n'y a pas de compteur partagé : si `characterTemplates.json` est perdu et recréé, les nouvelles fiches ne peuvent pas entrer en collision avec les références que gardent les personnages actifs.
 - Un personnage garde en `templateId` l'UUID de sa fiche d'origine (absent s'il a été créé manuellement). Son propre identifiant numérique reste indépendant.
 - `characterTemplates.json` (version 1) contient la liste des fiches. Il a les mêmes garanties que `characters.json` : sauvegarde automatique, écriture atomique et ordonnée, erreurs explicites, fichier illisible préservé.
-- **Format de `characters.json`.** La version 2 ajoute le champ facultatif `templateId` (chaîne UUID). Un fichier de version 1 se charge sans perte (identifiants, points courants, prochain identifiant) et ses personnages sont considérés comme créés manuellement ; il n'est jamais réécrit au chargement et passe en version 2 à la première sauvegarde. Un fichier où deux personnages référencent la même fiche, ou dont une référence n'est pas un UUID, est refusé et préservé.
+- **Format de `characters.json`.** La version 2 ajoute le champ facultatif `templateId` (chaîne UUID). Un fichier de version 1 se charge sans perte (identifiants, points courants, prochain identifiant) et ses personnages sont considérés comme créés manuellement ; il n'est jamais réécrit au chargement et passe en version 2 à la première sauvegarde. La version 3 ajoute le nom de la joueuse (`playerName`, obligatoire) ; les fichiers des versions 1 et 2 reçoivent des noms automatiques `Joueuse1`, `Joueuse2`… attribués dans l'ordre des identifiants, sans réécriture au chargement (mise à niveau à la première sauvegarde). Un fichier où deux personnages référencent la même fiche, ou dont une référence n'est pas un UUID, est refusé et préservé.
 - Le format de fiches à identifiants numériques envisagé en cours de développement n'a jamais été persisté ni publié : aucune migration n'est nécessaire.
 
 ### Persistance des personnages

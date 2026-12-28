@@ -14,6 +14,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +46,20 @@ internal fun AddCharacterDialog(onManual: () -> Unit, onFromTemplate: () -> Unit
             }
         },
         confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
+    )
+}
+
+/** Second step of putting a library sheet in play: who controls it. Blank = automatic "JoueuseN". */
+@Composable
+internal fun PlayerNameDialog(templateName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var player by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Card,
+        title = { Text("Mettre « $templateName » en jeu") },
+        text = { PlayerNameField(player) { player = it } },
+        confirmButton = { TextButton(onClick = { onConfirm(player.trim()) }) { Text("OK") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
 }

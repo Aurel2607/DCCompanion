@@ -40,7 +40,7 @@ class CharactersViewModelPersistenceTest {
         val vm = CharactersViewModel(store)
         assertEquals(LoadStatus.Ready, vm.loadStatus)
         val c = vm.characters.single()
-        assertEquals(Character(5, "Minou", 3, 2, 4, 2, 1), c)
+        assertEquals(testCharacter(5, "Minou", 3, 2, 4, 2, 1), c)
         assertEquals(5, c.heartMax)
         vm.onCharacterAdded("Nouveau", 1, 1, 1)
         assertEquals(8, vm.characters.last().id)

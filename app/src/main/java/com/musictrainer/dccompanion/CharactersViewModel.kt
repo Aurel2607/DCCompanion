@@ -28,10 +28,12 @@ class CharactersViewModel(private val group: CharacterGroupManager) : ViewModel(
 
     fun onRetryLoad() = group.onRetryLoad()
     fun onRetrySave() = group.onRetrySave()
-    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int) = group.onCharacterAdded(name, strong, smart, cute)
-    fun onCharacterAddedFromTemplate(template: CharacterTemplate): Boolean = group.onCharacterAddedFromTemplate(template)
-    fun onCharacterEdited(id: Int, name: String, strong: Int, smart: Int, cute: Int) =
-        group.onCharacterEdited(id, name, strong, smart, cute)
+    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") =
+        group.onCharacterAdded(name, strong, smart, cute, playerName)
+    fun onCharacterAddedFromTemplate(template: CharacterTemplate, playerName: String = ""): Boolean =
+        group.onCharacterAddedFromTemplate(template, playerName)
+    fun onCharacterEdited(id: Int, name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") =
+        group.onCharacterEdited(id, name, strong, smart, cute, playerName)
     fun onCharacterDeleted(id: Int) = group.onCharacterDeleted(id)
     fun onHeartChanged(id: Int, delta: Int) = group.onHeartChanged(id, delta)
     fun onFriendshipChanged(id: Int, delta: Int) = group.onFriendshipChanged(id, delta)

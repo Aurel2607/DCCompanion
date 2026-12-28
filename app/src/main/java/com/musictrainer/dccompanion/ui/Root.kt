@@ -49,7 +49,7 @@ fun Root(
                 0 -> ResolutionScreen(resolutionVm)
                 1 -> CharactersScreen(
                     charactersVm, templatesVm.templates, templatesVm.loadStatus, templatesVm::onRetryLoad
-                ) { putTemplateInPlay(templatesVm, charactersVm, it) }
+                ) { id, player -> putTemplateInPlay(templatesVm, charactersVm, id, player) }
                 else -> LibraryScreen(
                     templatesVm, charactersVm.templatesInPlayForDisplay, charactersVm.templatesInPlay
                 ) { deleteTemplate(templatesVm, charactersVm, it) }

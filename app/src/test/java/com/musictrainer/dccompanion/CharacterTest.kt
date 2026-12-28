@@ -6,7 +6,7 @@ import org.junit.Test
 class CharacterTest {
     @Test
     fun maximumsAndInitialPoints() {
-        val c = Character.create(1, "A", 5, 2, 1)
+        val c = testNewCharacter(1, "A", 5, 2, 1)
         assertEquals(7, c.heartMax)
         assertEquals(1, c.friendshipMax)
         assertEquals(7, c.heart)
@@ -15,7 +15,7 @@ class CharacterTest {
 
     @Test
     fun countersAreBounded() {
-        val c = Character.create(1, "A", 2, 2, 3)
+        val c = testNewCharacter(1, "A", 2, 2, 3)
         assertEquals(4, c.withHeart(+1).heart)
         assertEquals(0, c.withHeart(-10).heart)
         assertEquals(3, c.withFriendship(+1).friendship)
@@ -24,7 +24,7 @@ class CharacterTest {
 
     @Test
     fun editClampsCurrentPoints() {
-        val c = Character.create(1, "A", 5, 5, 5).withHeart(-3) // 7/10
+        val c = testNewCharacter(1, "A", 5, 5, 5).withHeart(-3) // 7/10
         val down = c.edited("B", 2, 2, 1)
         assertEquals(4, down.heart)
         assertEquals(1, down.friendship)

@@ -40,6 +40,7 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
             TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
             TextButton(onClick = onDelete) { Text("Supprimer", color = Bad) }
         }
+        Text("Joueuse : ${c.playerName}", color = Ink, fontSize = 15.sp)
         Text(
             "Costaud ${c.strong}  ·  Malin ${c.smart}  ·  Mignon ${c.cute}",
             color = Ink, fontSize = 15.sp
