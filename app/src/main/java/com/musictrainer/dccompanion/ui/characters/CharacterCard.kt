@@ -19,14 +19,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.ui.components.BigButton
-import com.musictrainer.dccompanion.ui.components.Label
+import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
 import com.musictrainer.dccompanion.ui.theme.Card
@@ -70,8 +69,8 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
             color = Ink, fontSize = 15.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Counter("Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onHeart(it) }
-            Counter("Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {
+            Counter(true, "Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onHeart(it) }
+            Counter(false, "Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {
                 onFriendship(it)
             }
         }
@@ -79,16 +78,16 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
 }
 
 @Composable
-private fun Counter(label: String, value: Int, max: Int, color: Color, modifier: Modifier, onDelta: (Int) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Label(label)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BigButton("−", enabled = value > 0) { onDelta(-1) }
-            Text(
-                "$value/$max", color = color, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
-            )
-            BigButton("+", enabled = value < max) { onDelta(+1) }
-        }
+private fun Counter(
+    heart: Boolean, label: String, value: Int, max: Int, color: Color, modifier: Modifier, onDelta: (Int) -> Unit
+) {
+    // Icône (colorée comme la valeur) à gauche de la valeur, entre − et + ; le libellé reste pour TalkBack.
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        BigButton("−", enabled = value > 0) { onDelta(-1) }
+        StatValue(
+            heart, color, "$value/$max", "$label : $value sur $max", color, 24.sp, 28.dp,
+            Modifier.weight(1f)
+        )
+        BigButton("+", enabled = value < max) { onDelta(+1) }
     }
 }

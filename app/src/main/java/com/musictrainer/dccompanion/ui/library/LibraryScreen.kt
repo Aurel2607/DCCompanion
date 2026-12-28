@@ -39,6 +39,7 @@ import com.musictrainer.dccompanion.ui.characters.CharacterDialog
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.LoadProblem
+import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
 import com.musictrainer.dccompanion.ui.theme.Card
@@ -171,7 +172,15 @@ private fun TemplateCard(
             TextButton(onClick = onDelete, enabled = canDelete) { Text("Supprimer", color = if (canDelete) Bad else Brown) }
         }
         Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
-        Text("Cœur max ${t.heartMax} · Amitié max ${t.friendshipMax}", color = Brown, fontSize = 14.sp)
+        // Maximums : mêmes icônes et couleurs que les compteurs du suivi.
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatValue(
+                true, Bad, "${t.heartMax}", "Cœur max ${t.heartMax}", Brown, 14.sp, 18.dp
+            )
+            StatValue(
+                false, Gold, "${t.friendshipMax}", "Amitié max ${t.friendshipMax}", Brown, 14.sp, 18.dp
+            )
+        }
         // Fiche en jeu : le badge « EN JEU » et le bouton Supprimer désactivé suffisent (pas de message,
         // pour garder la même hauteur de carte). Le message d'indisponibilité ne concerne que les fiches hors jeu.
         if (!inPlay && !canDelete) {
