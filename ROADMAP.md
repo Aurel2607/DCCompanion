@@ -17,6 +17,8 @@
 
 - **Harmonisation graphique des fiches** : compteurs et Qualités en pictogrammes, actions Modifier/Supprimer en icônes (zones tactiles de 56 dp), indicateur de sommeil hors-jeu, en-têtes alignés entre suivi et bibliothèque, espacements verticaux réguliers. Référence : `ARCHITECTURE.md`, « Référence graphique (UI) ».
 
+- **Carte** : onglet de visualisation d'une image choisie (sélecteur de fichiers Android), zoom et déplacement, référence conservée au redémarrage, gestion d'une image inaccessible ; validée sur tablette. Hors périmètre : marqueurs, itinéraires, plusieurs cartes, import PDF.
+
 ## En cours
 
 Aucun chantier en cours.
