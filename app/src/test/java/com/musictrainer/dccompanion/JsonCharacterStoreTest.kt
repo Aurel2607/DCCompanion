@@ -16,40 +16,46 @@ import org.junit.rules.TemporaryFolder
 class JsonCharacterStoreTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val file get() = File(folder.root, "characters.json")
+    private val file get() = File(folder.root, "chatons.json")
     private fun store() = JsonCharacterStore(file)
 
-    private fun dto(vararg c: CharacterDto, nextId: Int = 10) = CharacterCollectionDto(1, nextId, c.toList())
-    private val minou = CharacterDto(3, "Minou \"le brave\"", 3, 2, 4, 2, 1)
+    private fun dto(vararg c: Character) = CharacterCollectionDto.of(c.toList())
+    private val u1 = testUuid(1).toString()
 
     @Test
-    fun missingFileMeansFirstUse() = runTest {
+    fun missingFileMeansNoCollectionYet() = runTest {
         assertEquals(LoadResult.Missing, store().load())
     }
 
     @Test
-    fun saveThenLoadRoundTrip() = runTest {
-        val s = store()
-        val original = dto(minou, CharacterDto(7, "Bob", 6, 6, 6, 12, 0), nextId = 42)
-        assertTrue(s.save(original).isSuccess)
+    fun saveThenLoadRoundTripKeepsAvailableAssignedAndInPlay() = runTest {
+        val original = dto(
+            availableChaton(1, "Minou \"le brave\""), assignedChaton(2, "Alice"), assignedChaton(3, "Bob", inPlay = true)
+        )
+        assertTrue(store().save(original).isSuccess)
         assertEquals(LoadResult.Loaded(original), store().load()) // fresh instance: really read from disk
     }
 
     @Test
+    fun anAvailableChatonHasNoPlayerInTheFile() = runTest {
+        store().save(dto(availableChaton(1)))
+        assertFalse(file.readText().contains("playerName"))
+    }
+
+    @Test
     fun emptyCollectionIsSavedAndReloaded() = runTest {
-        val s = store()
-        assertTrue(s.save(dto(nextId = 5)).isSuccess)
-        assertEquals(LoadResult.Loaded(dto(nextId = 5)), s.load())
+        assertTrue(store().save(dto()).isSuccess)
+        assertEquals(LoadResult.Loaded(dto()), store().load())
     }
 
     @Test
     fun successiveSavesKeepLatestAndLeaveNoTempFile() = runTest {
         val s = store()
-        s.save(dto(minou, nextId = 4))
-        s.save(dto(minou.copy(heart = 0), nextId = 4))
-        s.save(dto(nextId = 4))
-        assertEquals(LoadResult.Loaded(dto(nextId = 4)), s.load())
-        assertEquals(listOf("characters.json"), folder.root.list()!!.toList())
+        s.save(dto(availableChaton(1)))
+        s.save(dto(assignedChaton(1)))
+        s.save(dto())
+        assertEquals(LoadResult.Loaded(dto()), s.load())
+        assertEquals(listOf("chatons.json"), folder.root.list()!!.toList())
     }
 
     private suspend fun assertFailedAndPreserved(content: String) {
@@ -58,6 +64,11 @@ class JsonCharacterStoreTest {
         assertEquals(content, file.readText())
     }
 
+    private fun json(vararg chars: String, version: Int = 1) = """{"version":$version,"characters":[${chars.joinToString(",")}]}"""
+    private fun row(id: String = u1, qualities: String = """"strong":2,"smart":2,"cute":1""", heart: Int = 1, friendship: Int = 0,
+                    extra: String = ""","inPlay":false""") =
+        """{"id":"$id","name":"A",$qualities,"heart":$heart,"friendship":$friendship$extra}"""
+
     @Test
     fun corruptedFileFailsAndIsPreserved() = runTest { assertFailedAndPreserved("{ not json") }
 
@@ -65,25 +76,32 @@ class JsonCharacterStoreTest {
     fun emptyFileFailsAndIsPreserved() = runTest { assertFailedAndPreserved("") }
 
     @Test
-    fun missingFieldFails() = runTest {
-        assertFailedAndPreserved("""{"version":1,"nextId":2,"characters":[{"id":1,"name":"A"}]}""")
+    fun unsupportedVersionFailsAndIsPreserved() = runTest { assertFailedAndPreserved(json(row(), version = 2)) }
+
+    @Test
+    fun invalidDataFailsAndIsPreserved() = runTest {
+        assertFailedAndPreserved(json(row(qualities = """"strong":0,"smart":2,"cute":1""")))
+        assertFailedAndPreserved(json(row(heart = 9)))
+        assertFailedAndPreserved(json(row(id = "not-a-uuid")))
+        assertFailedAndPreserved(json(row(id = "1-1-1-1-1")))
+        assertFailedAndPreserved(json(row(extra = "")))  // inPlay missing
     }
 
     @Test
-    fun incompatibleVersionFails() = runTest {
-        // Version 3 is now the current format; 4 is a future/unknown one.
-        assertFailedAndPreserved("""{"version":4,"nextId":1,"characters":[]}""")
+    fun inPlayWithoutPlayerFailsAndIsPreserved() = runTest {
+        assertFailedAndPreserved(json(row(extra = ""","inPlay":true""")))
     }
 
     @Test
-    fun inconsistentDataFails() = runTest {
-        // heart 9 > max 4, then nextId not greater than an id
-        assertFailedAndPreserved(
-            """{"version":1,"nextId":2,"characters":[{"id":1,"name":"A","strong":2,"smart":2,"cute":1,"heart":9,"friendship":0}]}"""
-        )
-        assertFailedAndPreserved(
-            """{"version":1,"nextId":1,"characters":[{"id":1,"name":"A","strong":2,"smart":2,"cute":1,"heart":1,"friendship":0}]}"""
-        )
+    fun duplicateIdsFailAndArePreserved() = runTest {
+        assertFailedAndPreserved(json(row(), row(id = u1.uppercase())))
+    }
+
+    @Test
+    fun aPlayerOnTwoChatonsFailsAndIsPreserved() = runTest {
+        val a = row(id = testUuid(1).toString(), extra = ""","playerName":"Alice","inPlay":true""")
+        val b = row(id = testUuid(2).toString(), extra = ""","playerName":" ALICE","inPlay":false""")
+        assertFailedAndPreserved(json(a, b))
     }
 
     @Test
@@ -96,18 +114,25 @@ class JsonCharacterStoreTest {
     @Test
     fun writeFailureIsReportedAndKeepsPreviousFile() = runTest {
         val s = store()
-        s.save(dto(minou))
+        s.save(dto(availableChaton(1)))
         val before = file.readText()
-        File(folder.root, "characters.json.tmp").mkdir() // blocks the temp file
-        assertTrue(s.save(dto(nextId = 99)).isFailure)
+        File(folder.root, "chatons.json.tmp").mkdir() // blocks the temp file
+        assertTrue(s.save(dto()).isFailure)
         assertEquals(before, file.readText())
-        assertEquals(LoadResult.Loaded(dto(minou)), s.load())
+        assertEquals(LoadResult.Loaded(dto(availableChaton(1))), s.load())
     }
 
     @Test
     fun saveIntoMissingDirectoryFails() = runTest {
-        val s = JsonCharacterStore(File(folder.root, "nope/characters.json"))
+        val s = JsonCharacterStore(File(folder.root, "nope/chatons.json"))
         assertTrue(s.save(dto()).isFailure)
         assertFalse(File(folder.root, "nope").exists())
+    }
+
+    @Test
+    fun dtoOfDomainAndBackIsIdentity() {
+        val list = listOf(availableChaton(1), assignedChaton(2, inPlay = true))
+        assertEquals(list, CharacterCollectionDto.of(list).toDomain())
+        assertEquals(CharacterDto.of(list[0]).toDomain(), list[0])
     }
 }

@@ -2,51 +2,65 @@ package com.musictrainer.dccompanion
 
 import java.util.UUID
 
+/**
+ * A Chaton: the single entity of the model. Its [id] is a permanent random UUID, generated once at creation and never
+ * changed. The business states are derived, not stored as separate collections:
+ *  - available ([isAvailable]): no player ([playerName] is null);
+ *  - assigned ([isAssigned]): durably associated with a player;
+ *  - in play ([isInPlay]): assigned AND taking part in the current game ([inPlay]).
+ * Taking a Chaton out of play only clears [inPlay]: nothing else about it changes.
+ */
 data class Character(
-    val id: Int,
+    val id: UUID,
     val name: String,
     val strong: Int,
     val smart: Int,
     val cute: Int,
     val heart: Int,
     val friendship: Int,
-    /** Id of the [CharacterTemplate] this character was created from; null for manually created characters. */
-    val templateId: UUID? = null,
-    /** Name of the human player controlling this character; never blank. Belongs to the active character only. */
-    val playerName: String,
+    /** Name of the player this Chaton is assigned to; null = available. Never blank when present. */
+    val playerName: String? = null,
+    /** Taking part in the current game. Only an assigned Chaton can be in play. */
+    val inPlay: Boolean = false,
 ) {
-    // The single place where the character invariants live: persistence and managers rely on it, not on copies of it.
+    // The single place where the character invariants live: persistence and the manager rely on it, not on copies of it.
     init {
         require(strong in 1..6 && smart in 1..6 && cute in 1..6) { "Qualities must be between 1 and 6 (character $id)" }
         require(heart in 0..heartMax) { "Heart points out of range for character $id" }
         require(friendship in 0..friendshipMax) { "Friendship points out of range for character $id" }
-        require(playerName.isNotBlank()) { "Player name must not be blank (character $id)" }
+        require(playerName == null || playerName.isNotBlank()) { "Player name must not be blank (character $id)" }
+        require(!inPlay || playerName != null) { "Only an assigned character can be in play (character $id)" }
     }
 
     val heartMax get() = strong + smart
     val friendshipMax get() = cute
 
+    val isAvailable get() = playerName == null
+    val isAssigned get() = playerName != null
+    val isInPlay get() = inPlay
+
     fun withHeart(delta: Int) = copy(heart = (heart + delta).coerceIn(0, heartMax))
     fun withFriendship(delta: Int) = copy(friendship = (friendship + delta).coerceIn(0, friendshipMax))
 
-    /** Changes name/qualities/player; current points are kept, clamped to the new maximums. */
-    fun edited(name: String, strong: Int, smart: Int, cute: Int, playerName: String = this.playerName) = copy(
+    /** Changes name/qualities (and the player of an assigned Chaton); points are kept, clamped to the new maximums. */
+    fun edited(name: String, strong: Int, smart: Int, cute: Int, playerName: String? = this.playerName) = copy(
         name = name, strong = strong, smart = smart, cute = cute, playerName = playerName,
         heart = heart.coerceAtMost(strong + smart), friendship = friendship.coerceAtMost(cute)
     )
 
-    companion object {
-        /** New characters start with full points. */
-        fun create(id: Int, name: String, strong: Int, smart: Int, cute: Int, playerName: String) =
-            Character(id, name, strong, smart, cute, strong + smart, cute, null, playerName)
+    fun assignedTo(player: String) = copy(playerName = player)
+    fun putInPlay() = copy(inPlay = true)
+    fun removedFromPlay() = copy(inPlay = false)
 
-        /** Independent copy of the template's name and Qualities, with full points and a new character id. */
-        fun fromTemplate(id: Int, template: CharacterTemplate, playerName: String) = Character(
-            id, template.name, template.strong, template.smart, template.cute,
-            template.strong + template.smart, template.cute, template.id, playerName
-        )
+    companion object {
+        /** A new Chaton is available (no player) and starts with full points. */
+        fun create(id: UUID, name: String, strong: Int, smart: Int, cute: Int) =
+            Character(id, name, strong, smart, cute, strong + smart, cute)
     }
 }
+
+/** Two player names are the same player when they are equal ignoring case and surrounding spaces. */
+fun playerKey(name: String) = name.trim().lowercase()
 
 /** First free "<prefix>N" (N = 1, 2, ...), compared case-insensitively. Shared by Chaton and Joueuse names. */
 fun nextAvailableName(prefix: String, existing: List<String>): String {

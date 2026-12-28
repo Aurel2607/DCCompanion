@@ -23,6 +23,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
+import com.musictrainer.dccompanion.R
+import com.musictrainer.dccompanion.ui.components.CardAction
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.QualitiesRow
@@ -41,7 +43,7 @@ private val CardBottomInset = 14.dp
 private val CountersTopGap = 12.dp
 
 @Composable
-internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onRemoveFromPlay: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
             .border(2.dp, Brown, RoundedCornerShape(14.dp))
@@ -54,7 +56,7 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Brown)) { append(c.name) }
                     withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = Ink.copy(alpha = 0.6f))) {
-                        append(" (${c.playerName})")
+                        append(" (${c.playerName.orEmpty()})")
                     }
                 },
                 fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -69,7 +71,10 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
                         .clearAndSetSemantics { contentDescription = "Temporairement hors-jeu" }
                 )
             }
-            CardActions(c.name, onEdit, onDelete)
+            CardActions(
+                c.name, onEdit,
+                CardAction(R.drawable.ic_action_remove_from_play, "Retirer du jeu ${c.name}", Brown, onClick = onRemoveFromPlay)
+            )
         }
         QualitiesRow(c.strong, c.smart, c.cute, Ink, 24.sp, 28.dp)
         Row(Modifier.padding(top = CountersTopGap), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

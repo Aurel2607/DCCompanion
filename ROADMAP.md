@@ -13,7 +13,7 @@
   - DC-02, DC-09 propriétaire unique par fichier, sauvegardes non annulées par la destruction d'un ViewModel ;
   - DC-04 unicité des UUID ; DC-07 états du sélecteur de fiches ; DC-08 tests d'ordonnancement ; DC-11 invariants métier et mutations validées.
 - Marges système (insets) respectées et mise en page adaptée aux tablettes.
-- **Nom de la joueuse** associé à chaque Chaton en jeu : saisie à la création et à la mise en jeu depuis une fiche, modification en cours de partie, attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes ; affichage en ligne « **Chaton** (Joueuse) » sur la fiche de suivi.
+- **Nom de la joueuse** associé à chaque Chaton : attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes ; affichage en ligne « **Chaton** (Joueuse) » sur la fiche de suivi.
 
 - **Harmonisation graphique des fiches** : compteurs et Qualités en pictogrammes, actions Modifier/Supprimer en icônes (zones tactiles de 56 dp), indicateur de sommeil hors-jeu, en-têtes alignés entre suivi et bibliothèque, espacements verticaux réguliers. Référence : `ARCHITECTURE.md`, « Référence graphique (UI) ».
 
@@ -23,7 +23,7 @@
 
 - **DEV-01 — Cycle de vie du Chaton** (chantier global, en cours ; voir « Chantier préalable » et `REX-01.md`). Incréments :
   - **DEV-01.1 — Réorganisation de la navigation** : *validé fonctionnellement*. Onglets réordonnés **Partie** (ex-Suivi, affiché au démarrage), **Chatons** (ex-Bibliothèque), **Carte**, **Tirage**. Navigation et vocabulaire visible uniquement : modèle, formats persistés et cartes personnages inchangés.
-  - Suite : gestion effective des Chatons disponibles et attribués (vocabulaire cible dans `REX-01.md`), non commencée.
+  - **DEV-01.2 — Cycle de vie du Chaton** : *validé fonctionnellement sur la tablette* (confirmation avant retrait du jeu comprise). Collection unique de Chatons (`chatons.json`, v1) ; états Disponible, Attribué et En jeu dérivés ; attribution à une joueuse (une joueuse, un Chaton) ; mise en jeu sans copie ; retrait du jeu réversible à la place de la suppression ; création uniquement dans l'onglet Chatons ; migration automatique et sans perte des anciens fichiers (qui restent intacts), bloquée en cas de données ambiguës. Détails : `ARCHITECTURE.md`. Hors périmètre, à concevoir : désattribution, transfert vers une autre joueuse, suppression d'un Chaton attribué, procédure de résolution des doublons de joueuses à la migration.
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -114,7 +114,7 @@ Sans ordre de priorité arrêté :
 - Avenir de l'écran de tirage, peu utilisé en partie (conserver, simplifier, enrichir).
 - Forme des aides à l'improvisation, des nuages de mots et de la gestion des secrets.
 - Licence de distribution du code : non définie.
-- Rôle futur du nom de joueuse : aujourd'hui uniquement affiché et modifiable ; l'association durable joueuse ↔ Chaton est décidée (REX-01) mais pas sa modélisation.
+- Association joueuse ↔ Chaton : modélisée par DEV-01.2 (nom de joueuse unique porté par le Chaton). Reste à arbitrer : désattribution, transfert, distinction entre renommer et changer de joueuse, éventuel registre des joueuses (non retenu à ce stade).
 
 ## Différé ou écarté (AUDIT-01)
 

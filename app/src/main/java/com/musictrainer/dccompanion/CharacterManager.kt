@@ -1,0 +1,232 @@
+package com.musictrainer.dccompanion
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.musictrainer.dccompanion.persistence.CharacterCollectionDto
+import com.musictrainer.dccompanion.persistence.ICharacterStore
+import com.musictrainer.dccompanion.persistence.ILegacyDataSource
+import com.musictrainer.dccompanion.persistence.LegacyReadResult
+import com.musictrainer.dccompanion.persistence.LoadResult
+import com.musictrainer.dccompanion.persistence.MigrationException
+import com.musictrainer.dccompanion.persistence.NoLegacyData
+import com.musictrainer.dccompanion.persistence.migrateLegacy
+import java.util.Collections
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+
+/** Outcome of assigning an available Chaton to a player. */
+enum class AssignResult(val message: String?) {
+    Done(null),
+    NotFound("Ce Chaton n'existe plus."),
+    NotAvailable("Ce Chaton est déjà attribué à une joueuse."),
+    PlayerNameTaken("Cette joueuse a déjà un Chaton : une joueuse ne peut être associée qu'à un seul Chaton."),
+    Unavailable("Attribution impossible : les données des Chatons ne sont pas disponibles."),
+}
+
+/** Outcome of putting an assigned Chaton in play. */
+enum class PutInPlayResult(val message: String?) {
+    Done(null),
+    NotFound("Ce Chaton n'existe plus."),
+    NotAssigned("Ce Chaton n'est pas attribué à une joueuse : attribuez-le d'abord."),
+    AlreadyInPlay("Ce Chaton est déjà en jeu."),
+    Unavailable("Mise en jeu impossible : les données des Chatons ne sont pas disponibles."),
+}
+
+/**
+ * The single owner of the Chaton collection in the process: current state, initial load (and one-time migration from
+ * the former files), mutations, [SaveTracker], ordered saves, errors and retry. Created once by the Application and
+ * given to every ViewModel, so Activity/ViewModel instances come and go without ever holding a second, possibly stale
+ * copy or interrupting a pending save.
+ *
+ * Source of truth: chatons.json (through [store]). The former files are consulted ONLY when chatons.json does not
+ * exist, once; as soon as it exists they are never read again, even if it later becomes unreadable (the collection is
+ * then locked with an error, never silently rebuilt from old data).
+ *
+ * [scope] must outlive any Activity (the Application's scope); this class never refers to an Activity.
+ * A hard process kill before a write completes remains an accepted limit: nothing here promises absolute durability.
+ */
+class CharacterManager(
+    private val store: ICharacterStore,
+    private val scope: CoroutineScope,
+    private val legacy: ILegacyDataSource = NoLegacyData,
+    private val newId: () -> UUID = UUID::randomUUID,
+) {
+    private val _characters = mutableStateListOf<Character>()
+
+    /** Live, read-only view: a cast to MutableList cannot modify the collection (it throws). */
+    val characters: List<Character> = Collections.unmodifiableList(_characters)
+
+    var loadStatus by mutableStateOf<LoadStatus>(LoadStatus.Loading); private set
+
+    /** True when the last save failed; the in-memory state is kept and [onRetrySave] can retry. */
+    var saveFailed by mutableStateOf(false); private set
+
+    // Conflated: only the latest snapshot matters; the single consumer below keeps writes ordered, one at a time.
+    private val saveRequests = Channel<Pair<Int, CharacterCollectionDto>>(Channel.CONFLATED)
+
+    private val tracker = SaveTracker()
+
+    /** Loaded, and the file on disk equals the in-memory collection (no save pending, running or failed). */
+    val isConfirmedOnDisk: Boolean get() = loadStatus == LoadStatus.Ready && tracker.isConfirmed
+
+    init {
+        scope.launch {
+            for ((revision, snapshot) in saveRequests) {
+                val result = store.save(snapshot)
+                if (result.isSuccess) tracker.saved(revision)
+                saveFailed = result.isFailure
+            }
+        }
+        load()
+    }
+
+    private fun load() {
+        loadStatus = LoadStatus.Loading
+        scope.launch {
+            when (val result = store.load()) {
+                LoadResult.Missing -> migrateOrStartEmpty()
+                is LoadResult.Loaded -> install(result.collection.toDomain())
+                is LoadResult.Failed -> loadStatus = LoadStatus.Failed(result.cause.message ?: "Lecture impossible")
+            }
+        }
+    }
+
+    private fun install(characters: List<Character>) {
+        _characters.clear()
+        _characters.addAll(characters)
+        tracker.loaded()
+        loadStatus = LoadStatus.Ready
+    }
+
+    /**
+     * chatons.json does not exist. Without former files this is the first use. With them, the migration is fully
+     * built and validated in memory, then written atomically; the collection becomes usable only once that first
+     * write succeeded. On any problem nothing is written, the former files stay untouched and the error is shown.
+     */
+    private suspend fun migrateOrStartEmpty() {
+        when (val old = legacy.read()) {
+            LegacyReadResult.Absent -> install(emptyList())
+            is LegacyReadResult.Failed -> loadStatus = LoadStatus.Failed(
+                "Impossible de lire les anciennes données (${old.cause.message ?: "erreur de lecture"}). Les fichiers sont préservés et rien n'est modifié."
+            )
+            is LegacyReadResult.Found -> {
+                val migrated = try {
+                    migrateLegacy(old.characters, old.templates, newId).also { CharacterCollectionDto.of(it).validate() }
+                } catch (e: MigrationException) {
+                    loadStatus = LoadStatus.Failed(e.message ?: "Migration impossible"); return
+                } catch (e: IllegalArgumentException) {
+                    loadStatus = LoadStatus.Failed("Migration bloquée : données incohérentes (${e.message})."); return
+                }
+                val written = store.save(CharacterCollectionDto.of(migrated))
+                if (written.isFailure) {
+                    loadStatus = LoadStatus.Failed("Migration impossible : l'écriture initiale a échoué. Les anciens fichiers sont préservés ; vous pouvez réessayer.")
+                    return
+                }
+                install(migrated)
+            }
+        }
+    }
+
+    fun onRetryLoad() {
+        if (loadStatus is LoadStatus.Failed) load()
+    }
+
+    fun onRetrySave() {
+        if (loadStatus == LoadStatus.Ready) persist()
+    }
+
+    /** Creates an AVAILABLE Chaton (no player, full points). Blank name -> first free "ChatonN". */
+    fun onCharacterCreated(name: String, strong: Int, smart: Int, cute: Int): Boolean = mutate {
+        var id = newId()
+        while (it.any { c -> c.id == id }) id = newId()
+        it.add(Character.create(id, name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }, strong, smart, cute))
+    }
+
+    /**
+     * Assigns an available Chaton to a player; the association is durable. Blank [playerName] -> first free
+     * "JoueuseN". A player (compared ignoring case and surrounding spaces) can have only one Chaton.
+     */
+    fun onCharacterAssigned(id: UUID, playerName: String): AssignResult {
+        if (loadStatus != LoadStatus.Ready) return AssignResult.Unavailable
+        val target = _characters.firstOrNull { it.id == id } ?: return AssignResult.NotFound
+        if (target.isAssigned) return AssignResult.NotAvailable
+        val players = _characters.mapNotNull { it.playerName }
+        val finalName = playerName.trim().ifEmpty { nextDefaultPlayerName(players) }
+        if (players.any { playerKey(it) == playerKey(finalName) }) return AssignResult.PlayerNameTaken
+        return if (update(id) { it.assignedTo(finalName) }) AssignResult.Done else AssignResult.Unavailable
+    }
+
+    /** Puts an assigned Chaton in play. It is the same Chaton (no copy) and keeps all its data. */
+    fun onPutInPlay(id: UUID): PutInPlayResult {
+        if (loadStatus != LoadStatus.Ready) return PutInPlayResult.Unavailable
+        val target = _characters.firstOrNull { it.id == id } ?: return PutInPlayResult.NotFound
+        if (target.isInPlay) return PutInPlayResult.AlreadyInPlay
+        if (!target.isAssigned) return PutInPlayResult.NotAssigned
+        return if (update(id) { it.putInPlay() }) PutInPlayResult.Done else PutInPlayResult.Unavailable
+    }
+
+    /** Takes a Chaton out of the game. Nothing is deleted or reset: it stays assigned with its points. */
+    fun onRemovedFromPlay(id: UUID): Boolean = update(id) { it.removedFromPlay() }
+
+    /**
+     * Blank name keeps the current one; current points are clamped to the new maximums. Qualities outside 1..6 are
+     * refused: nothing changes and nothing is saved. [playerName] only applies to an assigned Chaton (blank keeps the
+     * current one) and must stay unique; an available Chaton has no player.
+     */
+    fun onCharacterEdited(id: UUID, name: String, strong: Int, smart: Int, cute: Int, playerName: String = ""): Boolean =
+        update(id) {
+            it.edited(
+                name.trim().ifEmpty { it.name }, strong, smart, cute,
+                if (it.isAssigned) playerName.trim().ifEmpty { it.playerName } else null
+            )
+        }
+
+    /** Deletes an AVAILABLE Chaton only: deleting an assigned one is not supported (refused, nothing changes). */
+    fun onCharacterDeleted(id: UUID): Boolean = mutate {
+        require(it.any { c -> c.id == id && c.isAvailable }) { "Only an available character can be deleted" }
+        it.removeAll { c -> c.id == id }
+    }
+
+    fun onHeartChanged(id: UUID, delta: Int) = update(id) { it.withHeart(delta) }
+
+    fun onFriendshipChanged(id: UUID, delta: Int) = update(id) { it.withFriendship(delta) }
+
+    private fun update(id: UUID, transform: (Character) -> Character): Boolean = mutate {
+        val i = it.indexOfFirst { c -> c.id == id }
+        require(i >= 0) { "Unknown character" }
+        it[i] = transform(it[i])
+    }
+
+    /**
+     * The only way the collection changes. Applies [change] to a copy and validates the result with the same rules as
+     * the file format ([CharacterCollectionDto.validate], built on the [Character] invariants and
+     * [com.musictrainer.dccompanion.persistence.validateConsistency]) BEFORE touching the real state. An invalid result
+     * (or an unknown/loading collection) changes nothing and triggers no save; so does a result identical to the
+     * current state (no new revision, an existing save failure is left as it is).
+     */
+    private fun mutate(change: (MutableList<Character>) -> Unit): Boolean {
+        if (loadStatus != LoadStatus.Ready) return false
+        val candidate = _characters.toMutableList()
+        val dto = try {
+            change(candidate)
+            CharacterCollectionDto.of(candidate).also { it.validate() }
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+        if (candidate == _characters.toList()) return false
+        _characters.clear()
+        _characters.addAll(candidate)
+        enqueue(dto)
+        return true
+    }
+
+    private fun persist() = enqueue(CharacterCollectionDto.of(_characters.toList()))
+
+    private fun enqueue(dto: CharacterCollectionDto) {
+        saveRequests.trySend(tracker.changed() to dto)
+    }
+}
