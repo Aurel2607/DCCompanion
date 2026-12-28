@@ -49,6 +49,9 @@ data class Character(
     )
 
     fun assignedTo(player: String) = copy(playerName = player)
+
+    /** Only clears the association with the player: identity, name, Qualities and points are untouched. */
+    fun unassigned() = copy(playerName = null)
     fun putInPlay() = copy(inPlay = true)
     fun removedFromPlay() = copy(inPlay = false)
 

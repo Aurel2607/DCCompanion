@@ -54,7 +54,8 @@ import com.musictrainer.dccompanion.ui.theme.Ink
 
 /**
  * "Chatons" screen: every Chaton, in two sections. "Disponibles" = no player yet (can be assigned, edited, deleted);
- * "Attribués" = durably associated with a player, whether in play or not (flagged "EN JEU" when in play).
+ * "Attribués" = associated with a player, whether in play or not (flagged "EN JEU" when in play); one that is
+ * not in play can be unassigned (back to available, data kept).
  * Creating a Chaton makes it available; assigning it to a player is a separate action.
  */
 @Composable
@@ -64,6 +65,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
     var editing by remember { mutableStateOf<Character?>(null) }
     var assigning by remember { mutableStateOf<Character?>(null) }
     var deleting by remember { mutableStateOf<Character?>(null) }
+    var unassigning by remember { mutableStateOf<Character?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
@@ -99,11 +101,11 @@ fun ChatonsScreen(vm: CharactersViewModel) {
             ) {
                 item(key = "header-available", span = { GridItemSpan(maxLineSpan) }) { SectionHeader("Disponibles", available.size) }
                 items(available, key = { it.id.toString() }) { c ->
-                    ChatonCard(c, onEdit = { editing = c }, onDelete = { deleting = c }, onAssign = { assigning = c })
+                    ChatonCard(c, onEdit = { editing = c }, onDelete = { deleting = c }, onAssign = { assigning = c }, onUnassign = {})
                 }
                 item(key = "header-assigned", span = { GridItemSpan(maxLineSpan) }) { SectionHeader("Attribués", assigned.size) }
                 items(assigned, key = { it.id.toString() }) { c ->
-                    ChatonCard(c, onEdit = { editing = c }, onDelete = {}, onAssign = {})
+                    ChatonCard(c, onEdit = { editing = c }, onDelete = {}, onAssign = {}, onUnassign = { unassigning = c })
                 }
             }
         }
@@ -142,6 +144,25 @@ fun ChatonsScreen(vm: CharactersViewModel) {
             confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } }
         )
     }
+    // Annuler (ou toucher à côté) ne déclenche aucune mutation ni sauvegarde.
+    unassigning?.let { target ->
+        AlertDialog(
+            onDismissRequest = { unassigning = null },
+            title = { Text("Désattribuer ?") },
+            text = {
+                Text(
+                    "Désattribuer « ${target.name} » ? Il redevient disponible et ses données sont conservées ; " +
+                        "la joueuse « ${target.playerName.orEmpty()} » n'est plus associée à ce Chaton."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { notice = vm.onCharacterUnassigned(target.id).message; unassigning = null }) {
+                    Text("Désattribuer", color = Bad)
+                }
+            },
+            dismissButton = { TextButton(onClick = { unassigning = null }) { Text("Annuler") } }
+        )
+    }
     deleting?.let { target ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -162,10 +183,10 @@ private fun SectionHeader(title: String, count: Int) {
 
 /**
  * Same visual language as the Partie card (header, Qualities, maximums). Available: Modifier + Supprimer and an
- * "Attribuer" button. Assigned: Modifier only (no deletion, no unassignment); "EN JEU" badge when in play.
+ * "Attribuer" button. Assigned: Modifier, plus "Désattribuer" when not in play (no deletion); "EN JEU" badge when in play.
  */
 @Composable
-private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit) {
+private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit, onUnassign: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
             .border(2.dp, Brown, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -198,5 +219,7 @@ private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, o
             StatValue(false, Gold, "${c.friendshipMax}", "Amitié max ${c.friendshipMax}", Brown, 14.sp, 18.dp)
         }
         if (c.isAvailable) Choice("Attribuer à une joueuse", false, Modifier.fillMaxWidth(), onAssign)
+        // Un Chaton en jeu doit d'abord être retiré du jeu : l'action n'est proposée que hors jeu.
+        if (c.isAssigned && !c.isInPlay) Choice("Désattribuer", false, Modifier.fillMaxWidth(), onUnassign)
     }
 }

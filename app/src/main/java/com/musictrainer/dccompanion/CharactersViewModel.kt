@@ -35,6 +35,7 @@ class CharactersViewModel(private val manager: CharacterManager) : ViewModel() {
     fun onCharacterCreated(name: String, strong: Int, smart: Int, cute: Int) =
         manager.onCharacterCreated(name, strong, smart, cute)
     fun onCharacterAssigned(id: UUID, playerName: String = ""): AssignResult = manager.onCharacterAssigned(id, playerName)
+    fun onCharacterUnassigned(id: UUID): UnassignResult = manager.onCharacterUnassigned(id)
     fun onPutInPlay(id: UUID): PutInPlayResult = manager.onPutInPlay(id)
     fun onRemovedFromPlay(id: UUID) = manager.onRemovedFromPlay(id)
     fun onCharacterEdited(id: UUID, name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") =

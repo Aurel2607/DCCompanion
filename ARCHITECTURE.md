@@ -42,12 +42,32 @@ Les trois concepts métier sont **dérivés**, sans classes ni collections disti
 | Concept | Condition |
 | --- | --- |
 | Chaton disponible | `playerName == null` |
-| Chaton attribué | `playerName != null` (association durable) |
+| Chaton attribué | `playerName != null` (association avec la joueuse, qui ne se défait que par la désattribution) |
 | Chaton en jeu | attribué et `inPlay` |
 
 Invariants de collection (`validateConsistency`, appliqués au fichier, aux mutations et à la migration) : UUID uniques ; une joueuse n'est associée qu'à un seul Chaton (noms comparés sans tenir compte de la casse ni des espaces périphériques). Il n'existe pas de registre indépendant des joueuses.
 
-Transitions : créer (disponible) → attribuer (attribué) → mettre en jeu → retirer du jeu → remettre en jeu. La mise en jeu ne copie pas le Chaton ; le retrait et la remise en jeu ne modifient que `inPlay`. Seul un Chaton **disponible** peut être supprimé. Hors périmètre actuel : désattribution, transfert vers une autre joueuse, suppression d'un Chaton attribué. Renommer la joueuse d'un Chaton attribué reste possible (nom unique exigé) ; ce n'est pas un transfert.
+#### Cycle de vie du Chaton
+
+```mermaid
+flowchart TD
+    A["Disponible"] -->|Attribuer| B["Attribué"]
+    B -->|Désattribuer| A
+    B -->|Mettre en jeu| C["En jeu"]
+    C -->|Retirer du jeu| B
+    A -->|Supprimer| D["Supprimé"]
+```
+
+Ce diagramme représente les **états fonctionnels** et les **transitions autorisées** ; il n'impose ni machine à états, ni `enum`, ni classes distinctes (les états restent dérivés de `playerName` et `inPlay`). « Supprimé » désigne la suppression définitive : ce n'est pas un état persisté.
+
+Règles des transitions :
+
+- **Attribuer** : réservé à un Chaton disponible ; une joueuse (nom comparé sans casse ni espaces périphériques) n'a qu'un seul Chaton.
+- **Désattribuer** : réservé à un Chaton attribué **hors jeu** (un Chaton en jeu doit d'abord être retiré du jeu) ; ne supprime que l'association à la joueuse. L'UUID, le nom, les Qualités, les points et le reste sont conservés ; la joueuse est libérée ; une nouvelle attribution ne réinitialise rien. Confirmation demandée dans l'interface ; l'annulation ne déclenche ni mutation ni sauvegarde. Aucun mécanisme de réinitialisation n'existe.
+- **Mettre en jeu** / **Retirer du jeu** : ne modifient que `inPlay` ; aucune copie, aucune donnée perdue ni réinitialisée.
+- **Supprimer** : réservé à un Chaton **disponible**.
+
+Le format de persistance est inchangé (`chatons.json` v1) : désattribuer retire simplement `playerName`. Hors périmètre actuel : transfert direct vers une autre joueuse, suppression d'un Chaton attribué. Renommer la joueuse d'un Chaton attribué reste possible comme correction du nom (unicité exigée) ; ce n'est pas un transfert.
 
 ### Noms automatiques
 
@@ -137,6 +157,7 @@ Tests JVM dans `app/src/test/...` (aucun test d'interface automatisé à ce jour
 | Règles du tirage | `ResolutionTest`, `ResolutionViewModelTest` |
 | Modèle et noms | `CharacterTest`, `DefaultNameTest` |
 | Cycle de vie du Chaton (attribution, unicité joueuse/Chaton, mise en jeu, retrait et remise en jeu) | `CharacterManagerTest` |
+| Désattribution (données conservées, refus en jeu, joueuse libérée, persistance) | `UnassignTest` |
 | Persistance (aller-retour, fichiers invalides préservés, échecs d'écriture) | `JsonCharacterStoreTest` |
 | Migration (règles, anciennes versions, conflits, fichiers réels temporaires) | `LegacyMigrationTest`, `MigrationLifecycleTest` (écriture initiale, échec, absence de retour aux anciens fichiers) |
 | Cycle de vie des sauvegardes | `SaveLifecycleTest` |

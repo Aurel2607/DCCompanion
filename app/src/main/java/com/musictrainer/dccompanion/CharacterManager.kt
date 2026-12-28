@@ -27,6 +27,15 @@ enum class AssignResult(val message: String?) {
     Unavailable("Attribution impossible : les données des Chatons ne sont pas disponibles."),
 }
 
+/** Outcome of unassigning an assigned Chaton (it becomes available again). */
+enum class UnassignResult(val message: String?) {
+    Done(null),
+    NotFound("Ce Chaton n'existe plus."),
+    NotAssigned("Ce Chaton n'est attribué à aucune joueuse."),
+    InPlay("Ce Chaton est en jeu : retirez-le du jeu avant de le désattribuer."),
+    Unavailable("Désattribution impossible : les données des Chatons ne sont pas disponibles."),
+}
+
 /** Outcome of putting an assigned Chaton in play. */
 enum class PutInPlayResult(val message: String?) {
     Done(null),
@@ -158,6 +167,19 @@ class CharacterManager(
         val finalName = playerName.trim().ifEmpty { nextDefaultPlayerName(players) }
         if (players.any { playerKey(it) == playerKey(finalName) }) return AssignResult.PlayerNameTaken
         return if (update(id) { it.assignedTo(finalName) }) AssignResult.Done else AssignResult.Unavailable
+    }
+
+    /**
+     * Removes only the association with the player: the Chaton becomes available again, keeping its id, name,
+     * Qualities and points (a later assignment does not reset anything) and the player is free again.
+     * A Chaton in play must be taken out of play first.
+     */
+    fun onCharacterUnassigned(id: UUID): UnassignResult {
+        if (loadStatus != LoadStatus.Ready) return UnassignResult.Unavailable
+        val target = _characters.firstOrNull { it.id == id } ?: return UnassignResult.NotFound
+        if (target.isInPlay) return UnassignResult.InPlay
+        if (!target.isAssigned) return UnassignResult.NotAssigned
+        return if (update(id) { it.unassigned() }) UnassignResult.Done else UnassignResult.Unavailable
     }
 
     /** Puts an assigned Chaton in play. It is the same Chaton (no copy) and keeps all its data. */

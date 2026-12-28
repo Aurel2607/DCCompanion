@@ -23,7 +23,8 @@
 
 - **DEV-01 — Cycle de vie du Chaton** (chantier global, en cours ; voir « Chantier préalable » et `REX-01.md`). Incréments :
   - **DEV-01.1 — Réorganisation de la navigation** : *validé fonctionnellement*. Onglets réordonnés **Partie** (ex-Suivi, affiché au démarrage), **Chatons** (ex-Bibliothèque), **Carte**, **Tirage**. Navigation et vocabulaire visible uniquement : modèle, formats persistés et cartes personnages inchangés.
-  - **DEV-01.2 — Cycle de vie du Chaton** : *validé fonctionnellement sur la tablette* (confirmation avant retrait du jeu comprise). Collection unique de Chatons (`chatons.json`, v1) ; états Disponible, Attribué et En jeu dérivés ; attribution à une joueuse (une joueuse, un Chaton) ; mise en jeu sans copie ; retrait du jeu réversible à la place de la suppression ; création uniquement dans l'onglet Chatons ; migration automatique et sans perte des anciens fichiers (qui restent intacts), bloquée en cas de données ambiguës. Détails : `ARCHITECTURE.md`. Hors périmètre, à concevoir : désattribution, transfert vers une autre joueuse, suppression d'un Chaton attribué, procédure de résolution des doublons de joueuses à la migration.
+  - **DEV-01.2 — Cycle de vie du Chaton** : *validé fonctionnellement sur la tablette* (confirmation avant retrait du jeu comprise). Collection unique de Chatons (`chatons.json`, v1) ; états Disponible, Attribué et En jeu dérivés ; attribution à une joueuse (une joueuse, un Chaton) ; mise en jeu sans copie ; retrait du jeu réversible à la place de la suppression ; création uniquement dans l'onglet Chatons ; migration automatique et sans perte des anciens fichiers (qui restent intacts), bloquée en cas de données ambiguës. Détails : `ARCHITECTURE.md`. Hors périmètre, à concevoir : transfert direct vers une autre joueuse, procédure de résolution des doublons de joueuses à la migration.
+  - **DEV-01.3 — Désattribution du Chaton** : *implémenté, en attente de validation fonctionnelle*. Action « Désattribuer » (avec confirmation) sur les Chatons attribués hors jeu : seule l'association à la joueuse disparaît, toutes les données sont conservées, la joueuse est libérée, aucune réinitialisation. Un Chaton en jeu doit d'abord être retiré du jeu ; seul un Chaton disponible peut être supprimé. Format de persistance inchangé. Cycle de vie : diagramme dans `ARCHITECTURE.md`.
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -114,7 +115,7 @@ Sans ordre de priorité arrêté :
 - Avenir de l'écran de tirage, peu utilisé en partie (conserver, simplifier, enrichir).
 - Forme des aides à l'improvisation, des nuages de mots et de la gestion des secrets.
 - Licence de distribution du code : non définie.
-- Association joueuse ↔ Chaton : modélisée par DEV-01.2 (nom de joueuse unique porté par le Chaton). Reste à arbitrer : désattribution, transfert, distinction entre renommer et changer de joueuse, éventuel registre des joueuses (non retenu à ce stade).
+- Association joueuse ↔ Chaton : modélisée par DEV-01.2 (nom de joueuse unique porté par le Chaton). Reste à arbitrer : transfert direct, distinction entre renommer et changer de joueuse, éventuel registre des joueuses (non retenu à ce stade).
 
 ## Différé ou écarté (AUDIT-01)
 

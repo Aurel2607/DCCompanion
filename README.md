@@ -57,7 +57,7 @@ Un tableau de bord pour animer la partie : seuls les **Chatons en jeu** y figure
 L'ensemble des Chatons, en deux sections :
 
 - **Disponibles** : sans joueuse ; création, modification, suppression (avec confirmation) et attribution à une joueuse (nom saisi, ou `Joueuse1`, `Joueuse2`… si laissé vide) ;
-- **Attribués** : durablement associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible, ni suppression ni désattribution à ce stade ;
+- **Attribués** : associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible ; **désattribution** (avec confirmation) dès qu'ils ne sont plus en jeu : le Chaton redevient disponible avec toutes ses données, la joueuse est libérée, et une nouvelle attribution ne réinitialise rien ; pas de suppression d'un Chaton attribué (il faut le désattribuer d'abord) ;
 - un Chaton nouvellement créé est disponible ; son attribution est une action distincte, puis sa mise en jeu se fait depuis l'onglet Partie ;
 - une joueuse ne peut être associée qu'à un seul Chaton.
 
