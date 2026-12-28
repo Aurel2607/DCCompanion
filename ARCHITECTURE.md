@@ -27,10 +27,12 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 | `Character.kt` | Modèle `Character`, invariants, création (manuelle ou depuis une fiche), génération de noms |
 | `CharacterTemplate.kt` | Fiche réutilisable (identité = UUID), `TemplatesInPlay` (connu ou inconnu) |
 | `persistence/` | Contrats `ICharacterStore` / `ICharacterTemplateStore` (`Missing`, `Loaded`, `Failed` ; sauvegarde `Result<Unit>`), stores JSON, DTO versionnés, `AtomicWrite.kt` |
-| `ui/Root.kt` | Navigation entre les trois onglets (onglet conservé par `rememberSaveable`) |
+| `ui/Root.kt` | Navigation entre les quatre onglets (onglet conservé par `rememberSaveable`) |
 | `ui/resolution/` | Onglet Tirage : écran, saisie des dés, pense-bête des règles |
 | `ui/characters/` | Onglet Suivi : écran, `CharacterCard`, `CharacterDialog` (formulaire partagé avec la bibliothèque), `AddCharacterDialogs.kt` (choix manuel/fiche, sélecteur de fiche, saisie de la joueuse) |
 | `ui/library/LibraryScreen.kt` | Onglet Bibliothèque |
+| `ui/map/MapScreen.kt` | Onglet Carte : sélecteur SAF, décodage de l'image, zoom et déplacement |
+| `MapViewModel.kt`, `persistence/IMapStore.kt` | Référence de la carte choisie (`StateFlow`) ; `PrefsMapStore` l'enregistre dans les `SharedPreferences` |
 | `ui/components/CommonComponents.kt` | Composants partagés (`Panel`, `Label`, `Choice`, `BigButton`, `LoadProblem`, `Banner`) |
 | `ui/theme/` | Thème parchemin (`Palette.kt`, `Color.kt`, `Theme.kt`, `Type.kt`) |
 
@@ -47,6 +49,8 @@ Un personnage créé depuis une fiche en est une **copie indépendante** (nom et
 `nextAvailableName(prefix, existing)` (comparaison insensible à la casse) alimente `nextDefaultName` (`ChatonN`) et `nextDefaultPlayerName` (`JoueuseN`). Règles : un nom vide ou blanc est remplacé par le premier `N` libre ; un nom saisi à la main est conservé même s'il existe déjà (une joueuse peut contrôler plusieurs Chatons) ; à la modification, un champ vide conserve la valeur actuelle.
 
 ## 4. Persistance
+
+**Carte** : seule la référence (URI SAF, texte) de l'image choisie est conservée, dans les `SharedPreferences` `map` (clé `mapUri`) ; l'image n'est jamais copiée ni embarquée. L'accès est gardé après redémarrage par `takePersistableUriPermission` (lecture seule) ; la permission de l'image remplacée est relâchée. Formats acceptés : PNG, JPEG, WebP. L'image est décodée hors du thread UI, sous-échantillonnée à 4096 px maximum par côté ; toute erreur de lecture (fichier supprimé, déplacé, permission perdue) affiche un bandeau proposant de choisir une autre carte. Zoom de 1× à 8×, déplacement borné à la zone d'affichage ; le zoom n'est pas conservé.
 
 Deux fichiers JSON dans `filesDir` : `characters.json` (version de format **3**) et `characterTemplates.json` (version 1).
 

@@ -17,11 +17,14 @@ class MainActivity : ComponentActivity() {
     private val templatesVm: CharacterTemplatesViewModel by viewModels {
         ViewModelFactory { CharacterTemplatesViewModel((application as DCCompanionApp).templateLibrary) }
     }
+    private val mapVm: MapViewModel by viewModels {
+        ViewModelFactory { MapViewModel((application as DCCompanionApp).mapStore) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme { Root(resolutionVm, charactersVm, templatesVm) }
+            MaterialTheme { Root(resolutionVm, charactersVm, templatesVm, mapVm) }
         }
     }
 }

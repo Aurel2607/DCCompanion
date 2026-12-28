@@ -57,6 +57,16 @@ Un catalogue de fiches réutilisables (nom et trois Qualités), indépendant du 
 
 Les règles détaillées de ces garanties sont dans [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+### 🗺️ Carte
+
+Un visualiseur de carte, utilisable hors connexion :
+
+- choix d'une image PNG, JPEG ou WebP via le sélecteur de fichiers Android ;
+- affichage dans tout l'espace disponible, zoom (pincement) et déplacement au doigt ;
+- la carte est retrouvée au redémarrage ; si l'image n'est plus accessible, un bandeau propose d'en choisir une autre.
+
+L'image reste dans son emplacement d'origine : elle n'est ni copiée ni fournie avec l'application.
+
 ### Limites actuelles
 
 Le tirage en cours et l'onglet sélectionné ne sont pas persistés : une fermeture complète de l'application les réinitialise. Voir [`ROADMAP.md`](ROADMAP.md) pour la suite.
