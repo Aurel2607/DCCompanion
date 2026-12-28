@@ -161,12 +161,9 @@ private fun TemplateCard(
         }
         Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
         Text("Cœur max ${t.heartMax} · Amitié max ${t.friendshipMax}", color = Brown, fontSize = 14.sp)
-        if (inPlay) {
-            Text(
-                "Utilisée par un personnage actif : retirez-le du groupe pour supprimer la fiche.",
-                color = Brown, fontSize = 14.sp
-            )
-        } else if (!canDelete) {
+        // Fiche en jeu : le badge « EN JEU » et le bouton Supprimer désactivé suffisent (pas de message,
+        // pour garder la même hauteur de carte). Le message d'indisponibilité ne concerne que les fiches hors jeu.
+        if (!inPlay && !canDelete) {
             Text(
                 "Suppression impossible pour l'instant : le groupe de personnages est indisponible ou sa sauvegarde n'est pas confirmée.",
                 color = Brown, fontSize = 14.sp
