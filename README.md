@@ -40,10 +40,10 @@ Un tableau de bord pour suivre l'état des Chatons :
 
 - création, modification et suppression des personnages ;
 - saisie des trois Qualités : Costaud, Malin et Mignon ;
-- nom de la joueuse (« Joueuse ») affiché sous celui du Chaton et modifiable en cours de partie ; laissé vide, il devient automatiquement `Joueuse1`, `Joueuse2`… (jamais un nom déjà utilisé) ; une même joueuse peut contrôler plusieurs Chatons ;
+- nom de la joueuse (« Joueuse ») affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) et modifiable en cours de partie ; laissé vide, il devient automatiquement `Joueuse1`, `Joueuse2`… (jamais un nom déjà utilisé) ; une même joueuse peut contrôler plusieurs Chatons ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
-- indication d'un personnage temporairement hors-jeu ;
+- indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
 - sauvegarde automatique sur l'appareil et restauration au lancement suivant.
 
 ### 📚 Bibliothèque de fiches
