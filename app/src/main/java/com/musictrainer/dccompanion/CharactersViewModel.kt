@@ -34,11 +34,20 @@ class CharactersViewModel(private val store: ICharacterStore) : ViewModel() {
     private var nextId = 1
 
     // Conflated: only the latest snapshot matters; a single consumer keeps writes ordered.
-    private val saveRequests = Channel<CharacterCollectionDto>(Channel.CONFLATED)
+    private val saveRequests = Channel<Pair<Int, CharacterCollectionDto>>(Channel.CONFLATED)
+
+    private val tracker = SaveTracker()
+
+    /** Loaded, and the file on disk equals the in-memory group (no save pending, running or failed). */
+    val isConfirmedOnDisk: Boolean get() = loadStatus == LoadStatus.Ready && tracker.isConfirmed
 
     init {
         viewModelScope.launch {
-            for (snapshot in saveRequests) saveFailed = store.save(snapshot).isFailure
+            for ((revision, snapshot) in saveRequests) {
+                val result = store.save(snapshot)
+                if (result.isSuccess) tracker.saved(revision)
+                saveFailed = result.isFailure
+            }
         }
         load()
     }
@@ -47,11 +56,12 @@ class CharactersViewModel(private val store: ICharacterStore) : ViewModel() {
         loadStatus = LoadStatus.Loading
         viewModelScope.launch {
             when (val result = store.load()) {
-                LoadResult.Missing -> loadStatus = LoadStatus.Ready
+                LoadResult.Missing -> { tracker.loaded(); loadStatus = LoadStatus.Ready }
                 is LoadResult.Loaded -> {
                     _characters.clear()
                     _characters.addAll(result.collection.toDomain())
                     nextId = result.collection.nextId
+                    tracker.loaded()
                     loadStatus = LoadStatus.Ready
                 }
                 is LoadResult.Failed -> loadStatus = LoadStatus.Failed(result.cause.message ?: "Lecture impossible")
@@ -76,9 +86,12 @@ class CharactersViewModel(private val store: ICharacterStore) : ViewModel() {
     /** Templates currently used by an active character (their sheets are "in play"). */
     val templateIdsInPlay: Set<UUID> get() = templateIdsOf(_characters)
 
-    /** Same information for callers that must not act on a guess: [TemplatesInPlay.Unknown] until the group is loaded. */
+    /**
+     * Same information for callers that must not act on a guess: [TemplatesInPlay.Unknown] unless the group is loaded
+     * AND confirmed on disk. Otherwise the disk could still reference a sheet that memory no longer shows.
+     */
     val templatesInPlay: TemplatesInPlay
-        get() = if (loadStatus == LoadStatus.Ready) TemplatesInPlay.Known(templateIdsInPlay) else TemplatesInPlay.Unknown
+        get() = if (isConfirmedOnDisk) TemplatesInPlay.Known(templateIdsInPlay) else TemplatesInPlay.Unknown
 
     /**
      * Creates an independent character from [template]. Refused (false) if that template is already in play
@@ -115,6 +128,6 @@ class CharactersViewModel(private val store: ICharacterStore) : ViewModel() {
     }
 
     private fun persist() {
-        saveRequests.trySend(CharacterCollectionDto.of(nextId, _characters.toList()))
+        saveRequests.trySend(tracker.changed() to CharacterCollectionDto.of(nextId, _characters.toList()))
     }
 }

@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.CharacterTemplate
 import com.musictrainer.dccompanion.CharacterTemplatesViewModel
+import com.musictrainer.dccompanion.DeleteResult
+import java.util.UUID
 import com.musictrainer.dccompanion.LoadStatus
 import com.musictrainer.dccompanion.TemplatesInPlay
 import com.musictrainer.dccompanion.ui.characters.CharacterDialog
@@ -47,7 +49,8 @@ import com.musictrainer.dccompanion.ui.theme.Ink
  * and nothing can be deleted while the group state is unknown.
  */
 @Composable
-fun LibraryScreen(vm: CharacterTemplatesViewModel, inPlay: TemplatesInPlay) {
+fun LibraryScreen(vm: CharacterTemplatesViewModel, inPlay: TemplatesInPlay, onDelete: (UUID) -> DeleteResult) {
+    var notice by remember { mutableStateOf<String?>(null) }
     val templates = vm.templates
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CharacterTemplate?>(null) }
@@ -109,13 +112,20 @@ fun LibraryScreen(vm: CharacterTemplatesViewModel, inPlay: TemplatesInPlay) {
             editing = null
         }
     }
+    notice?.let { message ->
+        AlertDialog(
+            onDismissRequest = { notice = null },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } }
+        )
+    }
     deleting?.let { target ->
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Supprimer ?") },
             text = { Text("Supprimer la fiche « ${target.name} » ?") },
             confirmButton = {
-                TextButton(onClick = { vm.onTemplateDeleted(target.id, inPlay); deleting = null }) {
+                TextButton(onClick = { notice = onDelete(target.id).message; deleting = null }) {
                     Text("Supprimer", color = Bad)
                 }
             },
@@ -150,7 +160,7 @@ private fun TemplateCard(
             )
         } else if (!canDelete) {
             Text(
-                "Suppression impossible : le groupe de personnages n'est pas disponible.",
+                "Suppression impossible pour l'instant : le groupe de personnages est indisponible ou sa sauvegarde n'est pas confirmée.",
                 color = Brown, fontSize = 14.sp
             )
         }

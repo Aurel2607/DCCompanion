@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import com.musictrainer.dccompanion.CharacterTemplatesViewModel
 import com.musictrainer.dccompanion.CharactersViewModel
 import com.musictrainer.dccompanion.ResolutionViewModel
+import com.musictrainer.dccompanion.deleteTemplate
+import com.musictrainer.dccompanion.putTemplateInPlay
 import com.musictrainer.dccompanion.ui.characters.CharactersScreen
 import com.musictrainer.dccompanion.ui.components.Choice
 import com.musictrainer.dccompanion.ui.library.LibraryScreen
@@ -45,8 +47,8 @@ fun Root(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> ResolutionScreen(resolutionVm)
-                1 -> CharactersScreen(charactersVm, templatesVm.templates)
-                else -> LibraryScreen(templatesVm, charactersVm.templatesInPlay)
+                1 -> CharactersScreen(charactersVm, templatesVm.templates) { putTemplateInPlay(templatesVm, charactersVm, it) }
+                else -> LibraryScreen(templatesVm, charactersVm.templatesInPlay) { deleteTemplate(templatesVm, charactersVm, it) }
             }
         }
     }

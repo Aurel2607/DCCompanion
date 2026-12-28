@@ -28,11 +28,20 @@ class CharacterTemplatesViewModel(
     var saveFailed by mutableStateOf(false); private set
 
     // Conflated: only the latest snapshot matters; a single consumer keeps writes ordered.
-    private val saveRequests = Channel<CharacterTemplateCollectionDto>(Channel.CONFLATED)
+    private val saveRequests = Channel<Pair<Int, CharacterTemplateCollectionDto>>(Channel.CONFLATED)
+
+    private val tracker = SaveTracker()
+
+    /** Loaded, and the file on disk equals the in-memory library (no save pending, running or failed). */
+    val isConfirmedOnDisk: Boolean get() = loadStatus == LoadStatus.Ready && tracker.isConfirmed
 
     init {
         viewModelScope.launch {
-            for (snapshot in saveRequests) saveFailed = store.save(snapshot).isFailure
+            for ((revision, snapshot) in saveRequests) {
+                val result = store.save(snapshot)
+                if (result.isSuccess) tracker.saved(revision)
+                saveFailed = result.isFailure
+            }
         }
         load()
     }
@@ -41,10 +50,11 @@ class CharacterTemplatesViewModel(
         loadStatus = LoadStatus.Loading
         viewModelScope.launch {
             when (val result = store.load()) {
-                TemplateLoadResult.Missing -> loadStatus = LoadStatus.Ready
+                TemplateLoadResult.Missing -> { tracker.loaded(); loadStatus = LoadStatus.Ready }
                 is TemplateLoadResult.Loaded -> {
                     _templates.clear()
                     _templates.addAll(result.collection.toDomain())
+                    tracker.loaded()
                     loadStatus = LoadStatus.Ready
                 }
                 is TemplateLoadResult.Failed ->
@@ -89,6 +99,13 @@ class CharacterTemplatesViewModel(
         return true
     }
 
+    /**
+     * The sheet as it exists now, only if it can safely be put in play: the library is loaded and its current state
+     * is confirmed on disk (so a reference to it can never outlive it after a restart). Null otherwise.
+     */
+    fun templateForPlay(id: UUID): CharacterTemplate? =
+        if (isConfirmedOnDisk) _templates.firstOrNull { it.id == id } else null
+
     /** Applies a modification only when the library is known, then saves it. */
     private inline fun ifReady(change: () -> Unit) {
         if (loadStatus != LoadStatus.Ready) return
@@ -97,6 +114,6 @@ class CharacterTemplatesViewModel(
     }
 
     private fun persist() {
-        saveRequests.trySend(CharacterTemplateCollectionDto.of(_templates.toList()))
+        saveRequests.trySend(tracker.changed() to CharacterTemplateCollectionDto.of(_templates.toList()))
     }
 }
