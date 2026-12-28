@@ -86,7 +86,7 @@ fun LibraryScreen(
             BigButton("+ Ajouter une fiche", Modifier.fillMaxWidth()) { creating = true }
             if (templates.isEmpty()) {
                 Text(
-                    "Aucune fiche. Créez-en une pour la réutiliser dans le suivi des personnages.",
+                    "Aucune fiche. Créez-en une pour la réutiliser dans la partie.",
                     color = Brown, fontSize = 18.sp, modifier = Modifier.padding(16.dp)
                 )
             }

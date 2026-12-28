@@ -22,6 +22,10 @@ Une session de développement (humaine ou IA) devrait lire ces quatre documents 
 
 ## Fonctionnalités actuelles
 
+L'application compte quatre onglets, dans cet ordre : **Partie** (affiché au démarrage), **Chatons**, **Carte** et **Tirage**.
+
+Vocabulaire métier cible (concepts, pas nécessairement des classes) : un *Chaton disponible* n'a pas de joueuse ; un *Chaton attribué* est durablement associé à sa joueuse ; un *Chaton en jeu* est un Chaton attribué participant à la partie en cours. Il n'existe pas de registre indépendant des joueuses : le Chaton est l'entité centrale. Cette distinction n'est **pas encore implémentée** : l'application gère aujourd'hui les Chatons en jeu (onglet Partie) et des fiches réutilisables (onglet Chatons).
+
 ### 🎲 Tirage
 
 Un assistant de résolution de tests :
@@ -35,7 +39,7 @@ Un assistant de résolution de tests :
 - mise à jour immédiate du résultat lors d'une modification ;
 - accès permanent à un pense-bête des règles essentielles.
 
-### ❤️ Suivi des personnages
+### ❤️ Partie (suivi des personnages)
 
 Un tableau de bord pour suivre l'état des Chatons :
 
@@ -47,13 +51,13 @@ Un tableau de bord pour suivre l'état des Chatons :
 - indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
 - sauvegarde automatique sur l'appareil et restauration au lancement suivant.
 
-### 📚 Bibliothèque de fiches
+### 📚 Chatons (bibliothèque de fiches)
 
 Un catalogue de fiches réutilisables (nom et trois Qualités), indépendant du groupe en jeu :
 
 - création, modification et suppression (avec confirmation) ;
 - identification des fiches actuellement en jeu ;
-- depuis l'onglet de suivi, le bouton d'ajout propose de créer un personnage manuellement ou de choisir une fiche, puis de saisir le nom de la joueuse ;
+- depuis l'onglet Partie, le bouton d'ajout propose de créer un personnage manuellement ou de choisir une fiche, puis de saisir le nom de la joueuse ;
 - un personnage créé depuis une fiche en est une copie indépendante ; une même fiche ne peut pas être en jeu deux fois ; une fiche en jeu ne peut pas être supprimée.
 
 Les règles détaillées de ces garanties sont dans [`ARCHITECTURE.md`](ARCHITECTURE.md).

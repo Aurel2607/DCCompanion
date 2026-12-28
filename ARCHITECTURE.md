@@ -27,10 +27,10 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 | `Character.kt` | Modèle `Character`, invariants, création (manuelle ou depuis une fiche), génération de noms |
 | `CharacterTemplate.kt` | Fiche réutilisable (identité = UUID), `TemplatesInPlay` (connu ou inconnu) |
 | `persistence/` | Contrats `ICharacterStore` / `ICharacterTemplateStore` (`Missing`, `Loaded`, `Failed` ; sauvegarde `Result<Unit>`), stores JSON, DTO versionnés, `AtomicWrite.kt` |
-| `ui/Root.kt` | Navigation entre les quatre onglets (onglet conservé par `rememberSaveable`) |
+| `ui/Root.kt` | Navigation entre les quatre onglets, dans l'ordre Partie (défaut), Chatons, Carte, Tirage (onglet conservé par `rememberSaveable`) |
 | `ui/resolution/` | Onglet Tirage : écran, saisie des dés, pense-bête des règles |
-| `ui/characters/` | Onglet Suivi : écran, `CharacterCard`, `CharacterDialog` (formulaire partagé avec la bibliothèque), `AddCharacterDialogs.kt` (choix manuel/fiche, sélecteur de fiche, saisie de la joueuse) |
-| `ui/library/LibraryScreen.kt` | Onglet Bibliothèque |
+| `ui/characters/` | Onglet Partie (ex-Suivi) : écran, `CharacterCard`, `CharacterDialog` (formulaire partagé avec la bibliothèque), `AddCharacterDialogs.kt` (choix manuel/fiche, sélecteur de fiche, saisie de la joueuse) |
+| `ui/library/LibraryScreen.kt` | Onglet Chatons (ex-Bibliothèque ; fiches réutilisables, gestion des Chatons disponibles/attribués non implémentée) |
 | `ui/map/MapScreen.kt` | Onglet Carte : sélecteur SAF, décodage de l'image, zoom et déplacement |
 | `MapViewModel.kt`, `persistence/IMapStore.kt` | Référence de la carte choisie (`StateFlow`) ; `PrefsMapStore` l'enregistre dans les `SharedPreferences` |
 | `ui/components/CommonComponents.kt` | Composants partagés (`Panel`, `Label`, `Choice`, `BigButton`, `LoadProblem`, `Banner`) |

@@ -12,7 +12,7 @@ sealed interface LoadStatus {
 }
 
 /**
- * Consumer of the application-wide [CharacterGroupManager] for the "Suivi personnages" screen: it only exposes its
+ * Consumer of the application-wide [CharacterGroupManager] for the "Partie" screen: it only exposes its
  * state and forwards events. It owns no copy and no save, so destroying it loses nothing.
  */
 class CharactersViewModel(private val group: CharacterGroupManager) : ViewModel() {

@@ -21,7 +21,9 @@
 
 ## En cours
 
-Aucun chantier en cours.
+- **DEV-01 — Cycle de vie du Chaton** (chantier global, en cours ; voir « Chantier préalable » et `REX-01.md`). Incréments :
+  - **DEV-01.1 — Réorganisation de la navigation** : *validé fonctionnellement*. Onglets réordonnés **Partie** (ex-Suivi, affiché au démarrage), **Chatons** (ex-Bibliothèque), **Carte**, **Tirage**. Navigation et vocabulaire visible uniquement : modèle, formats persistés et cartes personnages inchangés.
+  - Suite : gestion effective des Chatons disponibles et attribués (vocabulaire cible dans `REX-01.md`), non commencée.
 
 ## Prévu : évolutions issues de la première partie réelle
 

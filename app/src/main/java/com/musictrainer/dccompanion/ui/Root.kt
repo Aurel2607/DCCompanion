@@ -43,21 +43,21 @@ fun Root(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(Parchment).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Choice("Tirage", tab == 0, Modifier.weight(1f)) { tab = 0 }
-            Choice("Suivi personnages", tab == 1, Modifier.weight(1f)) { tab = 1 }
-            Choice("Bibliothèque", tab == 2, Modifier.weight(1f)) { tab = 2 }
-            Choice("Carte", tab == 3, Modifier.weight(1f)) { tab = 3 }
+            Choice("Partie", tab == 0, Modifier.weight(1f)) { tab = 0 }
+            Choice("Chatons", tab == 1, Modifier.weight(1f)) { tab = 1 }
+            Choice("Carte", tab == 2, Modifier.weight(1f)) { tab = 2 }
+            Choice("Tirage", tab == 3, Modifier.weight(1f)) { tab = 3 }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                0 -> ResolutionScreen(resolutionVm)
-                1 -> CharactersScreen(
+                0 -> CharactersScreen(
                     charactersVm, templatesVm.templates, templatesVm.loadStatus, templatesVm::onRetryLoad
                 ) { id, player -> putTemplateInPlay(templatesVm, charactersVm, id, player) }
-                3 -> MapScreen(mapVm)
-                else -> LibraryScreen(
+                1 -> LibraryScreen(
                     templatesVm, charactersVm.templatesInPlayForDisplay, charactersVm.templatesInPlay
                 ) { deleteTemplate(templatesVm, charactersVm, it) }
+                2 -> MapScreen(mapVm)
+                else -> ResolutionScreen(resolutionVm)
             }
         }
     }
