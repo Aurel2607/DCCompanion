@@ -102,10 +102,10 @@ class DataValidationTest {
 
     @Test
     fun domainRefusesInvalidCharactersAndTemplates() {
-        assertThrows(IllegalArgumentException::class.java) { Character.create(1, "A", 0, 3, 3) }
-        assertThrows(IllegalArgumentException::class.java) { Character(1, "A", 3, 3, 3, heart = 7, friendship = 0) }
-        assertThrows(IllegalArgumentException::class.java) { Character(1, "A", 3, 3, 3, heart = 0, friendship = 4) }
-        assertThrows(IllegalArgumentException::class.java) { Character(1, "A", 3, 3, 3, heart = -1, friendship = 0) }
+        assertThrows(IllegalArgumentException::class.java) { testNewCharacter(1, "A", 0, 3, 3) }
+        assertThrows(IllegalArgumentException::class.java) { testCharacter(1, "A", 3, 3, 3, heart = 7, friendship = 0) }
+        assertThrows(IllegalArgumentException::class.java) { testCharacter(1, "A", 3, 3, 3, heart = 0, friendship = 4) }
+        assertThrows(IllegalArgumentException::class.java) { testCharacter(1, "A", 3, 3, 3, heart = -1, friendship = 0) }
     }
 
     @Test

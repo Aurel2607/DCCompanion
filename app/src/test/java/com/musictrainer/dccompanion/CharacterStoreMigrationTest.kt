@@ -120,7 +120,7 @@ class CharacterStoreMigrationTest {
 
     @Test
     fun futureVersionIsRejectedAndPreserved() = runTest {
-        val content = """{"version":3,"nextId":1,"characters":[]}"""
+        val content = """{"version":4,"nextId":1,"characters":[]}"""
         file.writeText(content)
         assertTrue(JsonCharacterStore(file).load() is LoadResult.Failed)
         assertEquals(content, file.readText())

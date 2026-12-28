@@ -18,3 +18,12 @@ fun CharactersViewModel(store: ICharacterStore) = CharactersViewModel(CharacterG
 
 fun CharacterTemplatesViewModel(store: ICharacterTemplateStore, newId: () -> UUID = UUID::randomUUID) =
     CharacterTemplatesViewModel(TemplateLibraryManager(store, testScope(), newId))
+
+/** Test-only fixtures: production code must always give a Character its player name explicitly. */
+const val TEST_PLAYER = "Joueuse1"
+
+fun testNewCharacter(id: Int, name: String, strong: Int, smart: Int, cute: Int) =
+    Character.create(id, name, strong, smart, cute, TEST_PLAYER)
+
+fun testCharacter(id: Int, name: String, strong: Int, smart: Int, cute: Int, heart: Int, friendship: Int) =
+    Character(id, name, strong, smart, cute, heart, friendship, playerName = TEST_PLAYER)

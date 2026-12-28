@@ -31,12 +31,15 @@ internal fun CharacterDialog(
     initialStrong: Int = 3,
     initialSmart: Int = 3,
     initialCute: Int = 3,
-    onConfirm: (String, Int, Int, Int) -> Unit,
+    /** Null hides the "Joueuse" field (library sheets have no player); otherwise it is shown with this initial value. */
+    initialPlayerName: String? = null,
+    onConfirm: (name: String, strong: Int, smart: Int, cute: Int, playerName: String) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var strong by remember { mutableIntStateOf(initialStrong) }
     var smart by remember { mutableIntStateOf(initialSmart) }
     var cute by remember { mutableIntStateOf(initialCute) }
+    var playerName by remember { mutableStateOf(initialPlayerName.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Card,
@@ -44,6 +47,7 @@ internal fun CharacterDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nom") }, singleLine = true)
+                if (initialPlayerName != null) PlayerNameField(playerName) { playerName = it }
                 Label("Costaud"); ValueRow(strong) { strong = it }
                 Label("Malin"); ValueRow(smart) { smart = it }
                 Label("Mignon"); ValueRow(cute) { cute = it }
@@ -53,10 +57,15 @@ internal fun CharacterDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim(), strong, smart, cute) }) { Text("OK") }
+            TextButton(onClick = { onConfirm(name.trim(), strong, smart, cute, playerName.trim()) }) { Text("OK") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
+}
+
+@Composable
+internal fun PlayerNameField(value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(value, onChange, label = { Text("Joueuse") }, singleLine = true)
 }
 
 @Composable

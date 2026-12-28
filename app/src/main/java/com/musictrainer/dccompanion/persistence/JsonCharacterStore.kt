@@ -48,6 +48,7 @@ class JsonCharacterStore(
                     .put("strong", it.strong).put("smart", it.smart).put("cute", it.cute)
                     .put("heart", it.heart).put("friendship", it.friendship)
                 if (it.templateId != null) obj.put("templateId", it.templateId) // absent = created manually
+                if (it.playerName != null) obj.put("playerName", it.playerName) // absent only before version 3
                 arr.put(obj)
             }
         })
@@ -67,7 +68,9 @@ class JsonCharacterStore(
                         it.getInt("strong"), it.getInt("smart"), it.getInt("cute"),
                         it.getInt("heart"), it.getInt("friendship"),
                         // Version 1 has no template reference: those characters were created manually.
-                        templateId = if (version >= 2 && it.has("templateId") && !it.isNull("templateId")) it.getString("templateId") else null
+                        templateId = if (version >= 2 && it.has("templateId") && !it.isNull("templateId")) it.getString("templateId") else null,
+                        // Before version 3 there is no player name: it is generated when the collection is converted.
+                        playerName = if (version >= 3) it.getString("playerName") else null
                     )
                 }
             }

@@ -105,7 +105,7 @@ fun LibraryScreen(
     }
 
     if (creating) {
-        CharacterDialog("Nouvelle fiche", onDismiss = { creating = false }) { name, s, m, c ->
+        CharacterDialog("Nouvelle fiche", onDismiss = { creating = false }) { name, s, m, c, _ ->
             vm.onTemplateAdded(name, s, m, c)
             creating = false
         }
@@ -115,7 +115,7 @@ fun LibraryScreen(
             "Modifier la fiche", onDismiss = { editing = null },
             initialName = target.name, initialStrong = target.strong,
             initialSmart = target.smart, initialCute = target.cute
-        ) { name, s, m, c ->
+        ) { name, s, m, c, _ ->
             vm.onTemplateEdited(target.id, name, s, m, c)
             editing = null
         }

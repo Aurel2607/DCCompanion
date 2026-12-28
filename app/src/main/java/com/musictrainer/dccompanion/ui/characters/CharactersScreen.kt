@@ -42,7 +42,7 @@ fun CharactersScreen(
     templates: List<CharacterTemplate>,
     templatesStatus: LoadStatus,
     onRetryTemplates: () -> Unit,
-    onPutInPlay: (UUID) -> PutInPlayResult,
+    onPutInPlay: (UUID, String) -> PutInPlayResult,
 ) {
     var notice by remember { mutableStateOf<String?>(null) }
     val characters = vm.characters
@@ -50,6 +50,7 @@ fun CharactersScreen(
     var adding by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
+    var pickedTemplate by remember { mutableStateOf<CharacterTemplate?>(null) }
     var deleting by remember { mutableStateOf<Character?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -104,8 +105,14 @@ fun CharactersScreen(
     if (picking) {
         TemplatePickerDialog(
             pickerStateOf(templatesStatus, templates), vm.templateIdsInPlay, onRetryTemplates,
-            onPick = { notice = onPutInPlay(it.id).message; picking = false },
+            onPick = { pickedTemplate = it; picking = false },
             onDismiss = { picking = false }
+        )
+    }
+    pickedTemplate?.let { template ->
+        PlayerNameDialog(
+            template.name, onDismiss = { pickedTemplate = null },
+            onConfirm = { player -> notice = onPutInPlay(template.id, player).message; pickedTemplate = null }
         )
     }
     notice?.let { message ->
@@ -116,8 +123,10 @@ fun CharactersScreen(
         )
     }
     if (creating) {
-        CharacterDialog("Nouveau personnage", onDismiss = { creating = false }) { name, s, m, c ->
-            vm.onCharacterAdded(name, s, m, c)
+        CharacterDialog(
+            "Nouveau personnage", onDismiss = { creating = false }, initialPlayerName = ""
+        ) { name, s, m, c, player ->
+            vm.onCharacterAdded(name, s, m, c, player)
             creating = false
         }
     }
@@ -125,9 +134,9 @@ fun CharactersScreen(
         CharacterDialog(
             "Modifier le personnage", onDismiss = { editing = null },
             initialName = target.name, initialStrong = target.strong,
-            initialSmart = target.smart, initialCute = target.cute
-        ) { name, s, m, c ->
-            vm.onCharacterEdited(target.id, name, s, m, c)
+            initialSmart = target.smart, initialCute = target.cute, initialPlayerName = target.playerName
+        ) { name, s, m, c, player ->
+            vm.onCharacterEdited(target.id, name, s, m, c, player)
             editing = null
         }
     }
