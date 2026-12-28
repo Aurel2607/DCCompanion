@@ -50,7 +50,12 @@ Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple 
 
 | Composant | Responsabilité |
 | --- | --- |
-| `MainActivity.kt` | Présentation Compose, navigation entre les onglets (`Root`, `ResolutionScreen`, `CharactersScreen`) |
+| `MainActivity.kt` | Cycle de vie, création des ViewModels (factory simple pour `CharactersViewModel`) et assemblage |
+| `ui/Root.kt` | Navigation entre les onglets |
+| `ui/resolution/` | Onglet Tirage : `ResolutionScreen.kt` (écran), `DiceInput.kt` (saisie des dés), `RulesPanel.kt` (pense-bête des règles) |
+| `ui/characters/` | Onglet Suivi : `CharactersScreen.kt` (écran, états de chargement et de sauvegarde), `CharacterCard.kt` (carte et compteurs), `CharacterDialog.kt` (création et modification) |
+| `ui/components/CommonComponents.kt` | Composants partagés : `Panel`, `Label`, `Choice`, `BigButton` |
+| `ui/theme/Palette.kt` | Couleurs de l'ambiance parchemin |
 | `ResolutionViewModel.kt` | État du tirage : Qualité, difficulté, circonstances, dés, amitié dépensée, résolution, réinitialisation |
 | `CharactersViewModel.kt` | État du suivi : liste des personnages, identifiants, noms automatiques, ajout, modification, suppression, compteurs |
 | `persistence/ICharacterStore.kt` | Contrat de chargement (`Missing`, `Loaded`, `Failed`) et de sauvegarde (`Result<Unit>`) |
