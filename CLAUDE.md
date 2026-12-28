@@ -1,6 +1,6 @@
 # CLAUDE.md — consignes pour les agents IA
 
-Projet : **D&C Companion** (application Android, Kotlin / Compose). Lire avant toute modification : `README.md` (vision, fonctionnalités), `ARCHITECTURE.md` (composants, données, conventions techniques), `ROADMAP.md` (état fonctionnel, prévu, à arbitrer).
+Projet : **D&C Companion** (application Android, Kotlin / Compose). Lire avant toute modification : `README.md` (vision, fonctionnalités), `ARCHITECTURE.md` (composants, données, conventions techniques), `ROADMAP.md` (état fonctionnel, prévu, à arbitrer) ; avant toute évolution fonctionnelle, lire aussi `REX-01.md` (retour d'expérience, décisions produit, règles métier).
 
 ## Documentation à maintenir
 
@@ -29,3 +29,9 @@ Dès qu'une évolution impacte `README.md`, `ARCHITECTURE.md` ou `ROADMAP.md`, l
 - Respecter les conventions existantes (voir `ARCHITECTURE.md`, section « Conventions de développement »).
 - Rester dans le périmètre demandé : pas d'entité, de refactoring général ni de dépendance non demandés.
 - Ne pas modifier un fichier de données ou un format persisté sans suivre la politique de migration de `ARCHITECTURE.md`.
+
+## Contenus protégés
+
+- Ne jamais intégrer au dépôt applicatif de contenu protégé issu du matériel de jeu (textes du livret, listes de talents, dons ou sorts, fiches, illustrations, cartes, contenus de scénarios), ni dans le code, ni dans les ressources, ni dans les fixtures ou données de test.
+- Les tests et exemples utilisent des données fictives. Les contenus réels vivent dans le dépôt de données privé `DCCompanionData`, jamais copiés ici.
+- Le moteur ne dépend d'aucun contenu de jeu embarqué.
