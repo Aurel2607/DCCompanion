@@ -33,7 +33,7 @@ Un tableau de bord pour suivre l'état des Chatons :
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
 - indication d'un personnage temporairement hors-jeu.
 
-Les deux onglets disposent d'un état indépendant, porté par son propre ViewModel. Les données sont conservées lors des changements d'onglet et des rotations de l'écran.
+Les deux onglets disposent d'un état indépendant, porté par son propre ViewModel. Les données sont conservées lors des changements d'onglet et des rotations de l'écran. Les personnages sont en outre sauvegardés automatiquement sur l'appareil et restaurés au lancement suivant.
 
 ## Philosophie
 
@@ -46,19 +46,32 @@ Les deux onglets disposent d'un état indépendant, porté par son propre ViewMo
 
 ## Architecture actuelle
 
-Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple : deux ViewModels indépendants, rattachés à l'Activity, qui n'ont aucune référence l'un vers l'autre. Ils exposent des états en lecture seule à l'interface et reçoivent les modifications par des méthodes d'événement (`onXxx`). L'onglet sélectionné est conservé dans `Root` avec `rememberSaveable`.
+Le prototype repose sur Kotlin, Jetpack Compose et une architecture MVVM simple : deux ViewModels indépendants, rattachés à l'Activity, qui n'ont aucune référence l'un vers l'autre. Ils exposent des états en lecture seule à l'interface et reçoivent les modifications par des méthodes d'événement (`onXxx`). L'onglet sélectionné est conservé dans `Root` avec `rememberSaveable`. `CharactersViewModel` dépend d'une interface de stockage injectée par constructeur et assemblée dans `MainActivity` par une `ViewModelProvider.Factory` simple, sans framework d'injection.
 
 | Composant | Responsabilité |
 | --- | --- |
 | `MainActivity.kt` | Présentation Compose, navigation entre les onglets (`Root`, `ResolutionScreen`, `CharactersScreen`) |
 | `ResolutionViewModel.kt` | État du tirage : Qualité, difficulté, circonstances, dés, amitié dépensée, résolution, réinitialisation |
 | `CharactersViewModel.kt` | État du suivi : liste des personnages, identifiants, noms automatiques, ajout, modification, suppression, compteurs |
+| `persistence/ICharacterStore.kt` | Contrat de chargement (`Missing`, `Loaded`, `Failed`) et de sauvegarde (`Result<Unit>`) |
+| `persistence/JsonCharacterStore.kt` | Stockage dans `characters.json` (stockage interne privé), hors du thread UI, écriture atomique par fichier temporaire puis déplacement |
+| `persistence/CharacterCollectionDto.kt` | Données sérialisables (version du format, prochain identifiant, personnages) et leur validation, sans logique métier |
 | `Resolution.kt` | Calcul déterministe des résultats des tests |
 | `Character.kt` | Données et règles de suivi des personnages, génération des noms par défaut |
 | `ResolutionTest.kt`, `CharacterTest.kt`, `DefaultNameTest.kt` | Tests unitaires des règles métier |
 | `ResolutionViewModelTest.kt`, `CharactersViewModelTest.kt` | Tests unitaires des responsabilités des ViewModels |
+| `CharactersViewModelPersistenceTest.kt`, `JsonCharacterStoreTest.kt`, `FakeCharacterStore.kt` | Tests de la persistance : ViewModel avec un faux store, store JSON sur de vrais fichiers temporaires |
 
-Les règles métier restent dans `Resolution.kt` et `Character.kt`, séparées de l'interface et des ViewModels, et sont validées par des tests JVM. Il n'y a ni repository, ni persistance, ni injection de dépendances à ce stade.
+Les règles métier restent dans `Resolution.kt` et `Character.kt`, séparées de l'interface et des ViewModels, et sont validées par des tests JVM. Il n'y a ni repository intermédiaire, ni base de données, ni framework d'injection de dépendances à ce stade.
+
+### Persistance des personnages
+
+- Chaque modification est sauvegardée automatiquement ; seul le dernier état est écrit, dans l'ordre, par un unique consommateur.
+- Le fichier contient la version du format, le prochain identifiant et, pour chaque personnage, son identifiant, son nom, ses trois Qualités et ses points courants. Les maximums de cœur et d'amitié sont recalculés par les règles métier.
+- Fichier absent : première utilisation, collection vide.
+- Fichier corrompu, incomplet, d'une version incompatible ou incohérent : erreur de chargement. Le fichier est préservé, la collection est verrouillée (aucune modification ni sauvegarde) et l'utilisateur peut réessayer.
+- Échec de sauvegarde : l'état reste en mémoire, un bandeau informe l'utilisateur et permet de réessayer.
+- Le tirage et l'onglet sélectionné ne sont pas persistés.
 
 ## Construction du projet
 
@@ -96,23 +109,25 @@ Les tests unitaires couvrent notamment :
 - les succès supplémentaires liés à l'amitié ;
 - les maximums et les bornes des compteurs de personnage ;
 - la génération des noms par défaut ;
-- les responsabilités de chaque ViewModel (saisie des dés, recalcul du résultat, réinitialisation, ajout, modification et suppression de personnages).
+- les responsabilités de chaque ViewModel (saisie des dés, recalcul du résultat, réinitialisation, ajout, modification et suppression de personnages) ;
+- la persistance : première utilisation, sauvegarde puis relecture, collection vide, conservation des points et des identifiants, fichier invalide ou incompatible, échecs de lecture et d'écriture, absence d'écrasement après une erreur de chargement, sauvegardes successives.
 
-La suite compte actuellement 54 tests JVM, tous réussis.
+La suite compte actuellement 75 tests JVM, tous réussis.
 
-La conservation des données lors des changements d'onglet et des rotations a été validée manuellement sur une tablette Lenovo. La validation de l'ergonomie se poursuit en conditions réelles de jeu.
+La conservation des données lors des changements d'onglet et des rotations, ainsi que la sauvegarde et la restauration des personnages après fermeture complète de l'application, ont été validées manuellement sur une tablette Lenovo. La validation de l'ergonomie se poursuit en conditions réelles de jeu.
 
 ## État du projet
 
 D&C Companion est un prototype en cours de consolidation.
 
-Les fonctionnalités de tirage et de suivi des personnages sont implémentées. L'état est conservé en mémoire dans les ViewModels ; aucune persistance sur disque n'est encore intégrée. Une destruction du processus ou une fermeture complète de l'application peut donc entraîner la perte de la session.
+Les fonctionnalités de tirage et de suivi des personnages sont implémentées. Les personnages sont sauvegardés et restaurés entre deux lancements ; cette fonctionnalité est implémentée et validée sur tablette. Le tirage en cours et l'onglet sélectionné restent en mémoire : une fermeture complète de l'application les réinitialise.
 
 ## Orientations envisagées
 
 Les prochaines évolutions seront guidées par les retours des parties :
 
-- [ ] sauvegarder et restaurer les personnages et les sessions ;
+- [x] sauvegarder et restaurer les personnages ;
+- [ ] sauvegarder et restaurer le tirage en cours ;
 - [ ] améliorer la gestion du cycle de vie et les tests d'interface ;
 - [ ] faciliter le passage d'un personnage à un test ;
 - [ ] enrichir progressivement les fiches de personnage ;

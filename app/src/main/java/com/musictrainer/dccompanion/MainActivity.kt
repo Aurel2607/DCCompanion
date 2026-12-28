@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.musictrainer.dccompanion.persistence.ICharacterStore
+import com.musictrainer.dccompanion.persistence.JsonCharacterStore
+import java.io.File
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -59,7 +64,9 @@ private val Idle = Color(0xFFEBDDB5)
 
 class MainActivity : ComponentActivity() {
     private val resolutionVm: ResolutionViewModel by viewModels()
-    private val charactersVm: CharactersViewModel by viewModels()
+    private val charactersVm: CharactersViewModel by viewModels {
+        CharactersViewModelFactory(JsonCharacterStore(File(filesDir, "characters.json")))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +74,12 @@ class MainActivity : ComponentActivity() {
             MaterialTheme { Root(resolutionVm, charactersVm) }
         }
     }
+}
+
+/** Simple manual assembly of [CharactersViewModel] with its store (no DI framework). */
+private class CharactersViewModelFactory(private val store: ICharacterStore) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = CharactersViewModel(store) as T
 }
 
 private val qualities = listOf("Costaud", "Malin", "Mignon")
@@ -210,6 +223,14 @@ fun CharactersScreen(vm: CharactersViewModel) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
         Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+            val status = vm.loadStatus
+            if (status != LoadStatus.Ready) {
+                LoadProblem(status) { vm.onRetryLoad() }
+                return@Column
+            }
+            if (vm.saveFailed) {
+                Banner("Sauvegarde impossible : les données restent en mémoire.", "Réessayer") { vm.onRetrySave() }
+            }
             BigButton("+ Ajouter un personnage", Modifier.fillMaxWidth()) { creating = true }
             if (characters.isEmpty()) {
                 Text(
@@ -261,6 +282,31 @@ fun CharactersScreen(vm: CharactersViewModel) {
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Annuler") } }
         )
+    }
+}
+
+@Composable
+private fun LoadProblem(status: LoadStatus, onRetry: () -> Unit) {
+    when (status) {
+        LoadStatus.Loading -> Text(
+            "Chargement des personnages…", color = Brown, fontSize = 18.sp, modifier = Modifier.padding(16.dp)
+        )
+        is LoadStatus.Failed -> Banner(
+            "Impossible de lire les personnages enregistrés. Le fichier est préservé et rien n'est modifié.",
+            "Réessayer", onRetry
+        )
+        LoadStatus.Ready -> Unit
+    }
+}
+
+@Composable
+private fun Banner(message: String, action: String, onAction: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Bad, RoundedCornerShape(10.dp)).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(message, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        TextButton(onClick = onAction) { Text(action, color = Color.White, fontWeight = FontWeight.Bold) }
     }
 }
 
