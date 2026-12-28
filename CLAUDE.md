@@ -1,0 +1,31 @@
+# CLAUDE.md — consignes pour les agents IA
+
+Projet : **D&C Companion** (application Android, Kotlin / Compose). Lire avant toute modification : `README.md` (vision, fonctionnalités), `ARCHITECTURE.md` (composants, données, conventions techniques), `ROADMAP.md` (état fonctionnel, prévu, à arbitrer).
+
+## Documentation à maintenir
+
+Dès qu'une évolution impacte `README.md`, `ARCHITECTURE.md` ou `ROADMAP.md`, les mettre à jour dans la même livraison :
+
+- `README.md` : fonctionnalités visibles, environnement, construction ;
+- `ARCHITECTURE.md` : composants, modèle de données, formats persistés et migrations, conventions techniques ;
+- `ROADMAP.md` : état fonctionnel des évolutions (réalisé, en cours, prévu, à arbitrer). Pas de journal Git : ni hash de commit, ni historique de branches.
+
+Éviter la duplication : chaque information vit dans un seul document, les autres y renvoient.
+
+## Travail avec Git
+
+- Une branche `feature/…` par fonctionnalité, créée depuis un `main` synchronisé avec `origin/main`.
+- Aucun commit avant la validation fonctionnelle du propriétaire du projet.
+- Ne pas fusionner dans `main`, ni pousser, sans demande explicite.
+- Les fichiers locaux `.idea/` ne font pas partie des commits.
+
+## Environnement de test
+
+- Ne pas accéder à l'appareil physique de test (tablette) sans demande explicite.
+- Avant livraison : tests JVM (`testDebugUnitTest`) puis `assembleDebug`. Si `JAVA_HOME` n'est pas défini, utiliser le JDK embarqué d'Android Studio (`jbr`).
+
+## Périmètre
+
+- Respecter les conventions existantes (voir `ARCHITECTURE.md`, section « Conventions de développement »).
+- Rester dans le périmètre demandé : pas d'entité, de refactoring général ni de dépendance non demandés.
+- Ne pas modifier un fichier de données ou un format persisté sans suivre la politique de migration de `ARCHITECTURE.md`.
