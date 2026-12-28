@@ -139,17 +139,18 @@ Choix validés visuellement sur tablette. À respecter, ou à faire évoluer ici
 | Points actuels/maximum (onglet Chatons, lecture seule) | cœur et deux personnes | `Bad`, `Gold` | icône 18 dp, valeur « 7/10 » 14 sp gras (`Brown`) |
 | Modifier | crayon (`ic_action_edit`) | `Brown` | icône 28 dp, zone tactile 56 dp |
 | Supprimer (Chaton disponible) | poubelle (`ic_action_delete`) | `Bad` | icône 28 dp, zone tactile 56 dp |
-| Désattribuer (Chaton attribué hors jeu) | maillon brisé (`ic_action_unlink`, Lucide `unlink`) | `Brown` | icône 28 dp, zone tactile 56 dp |
+| Attribuer (Chaton disponible) | maillon (`ic_action_link`, Lucide `link`) | `Brown` | icône 28 dp, zone tactile 56 dp |
+| Désattribuer (Chaton attribué ; désactivé et grisé s'il est en jeu) | maillon brisé (`ic_action_unlink`, Lucide `unlink`) | `Brown` | icône 28 dp, zone tactile 56 dp |
 | Retirer du jeu (onglet Partie) | cercle barré (`ic_action_remove_from_play`) | `Brown` | icône 28 dp, zone tactile 56 dp |
 | Hors-jeu | 💤 dans l'en-tête | — | 22 sp |
 
-- **Actions** : 8 dp entre les deux boutons ; icône désactivée = `Brown` à 40 % ; sur un Chaton en jeu de l'onglet Chatons, l'action reste une poubelle désactivée, sans message (hauteur de carte identique) ; aucun bouton textuel d'attribution ou de désattribution n'est ajouté pour un Chaton attribué.
+- **Actions** : dans l'en-tête de carte, de gauche à droite : Modifier, puis Attribuer et Supprimer (Chaton disponible) ou Désattribuer (Chaton attribué) ; 8 dp entre les boutons ; icône désactivée = `Brown` à 40 % ; sur un Chaton en jeu de l'onglet Chatons, l'icône de désattribution (maillon brisé) reste affichée mais désactivée, sans message (hauteur de carte identique) ; la poubelle n'apparaît jamais dans la section Attribués et aucun bouton textuel de désattribution n'existe.
 - **Compteurs** : icône et valeur entre les boutons − et + (52 dp minimum), 12 dp entre les deux compteurs.
 - **En-tête de carte** (suivi et bibliothèque) : nom du Chaton en gras (`Brown`, 20 sp), joueuse entre parenthèses en `Ink` à 60 % (suivi), badge « EN JEU » (bibliothèque), puis actions à droite ; noms tronqués après 2 lignes, badge, indicateur et actions toujours visibles.
 - **Rythme vertical d'une fiche de suivi** : pas de marge haute (la zone tactile de 56 dp apporte 14 dp autour de chaque icône), 0 dp entre l'en-tête et les Qualités, 12 dp avant les compteurs, 14 dp en bas ; marges latérales 12 dp. Écart visible ≈ 14 dp entre les trois lignes.
 - **Accessibilité** : chaque valeur est lue en un seul élément (« Points de cœur : 3 sur 5 », « Costaud 3 », « Cœur max 5 »), actions lues « Modifier Moustache » / « Supprimer Moustache », hors-jeu lu « Temporairement hors-jeu ».
 - **Libellés textuels conservés** : formulaires de saisie, sélecteur de fiche et écran de tirage (hors périmètre des pictogrammes).
-- **Origine et licences** : les `ic_quality_*` sont les icônes Lucide `dumbbell`, `lightbulb` et `smile` (aujourd'hui `face-slightly-smiling`) et `ic_action_unlink` l'icône Lucide `unlink`, tracés et trait d'origine (2, extrémités arrondies), licence ISC ; `smile` dérive de Feather (MIT). Mentions dans l'en-tête de chaque fichier et textes dans `THIRD_PARTY_LICENSES.md`. Les autres pictogrammes (`ic_stat_*`, `ic_action_*`) sont des tracés de type Material Icons (Apache 2.0) dont la provenance exacte reste à régulariser (voir `ROADMAP.md`).
+- **Origine et licences** : les `ic_quality_*` sont les icônes Lucide `dumbbell`, `lightbulb` et `smile` (aujourd'hui `face-slightly-smiling`) et `ic_action_link` / `ic_action_unlink` les icônes Lucide `link` / `unlink` (même famille), tracés et trait d'origine (2, extrémités arrondies), licence ISC ; `smile` dérive de Feather (MIT). Mentions dans l'en-tête de chaque fichier et textes dans `THIRD_PARTY_LICENSES.md`. Les autres pictogrammes (`ic_stat_*`, `ic_action_*`) sont des tracés de type Material Icons (Apache 2.0) dont la provenance exacte reste à régulariser (voir `ROADMAP.md`).
 
 ## 6. Tests
 

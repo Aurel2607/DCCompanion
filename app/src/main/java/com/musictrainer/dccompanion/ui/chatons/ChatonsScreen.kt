@@ -44,7 +44,7 @@ import com.musictrainer.dccompanion.ui.characters.PlayerNameDialog
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.CardActions
-import com.musictrainer.dccompanion.ui.components.Choice
+import com.musictrainer.dccompanion.ui.components.deleteAction
 import com.musictrainer.dccompanion.ui.components.LoadProblem
 import com.musictrainer.dccompanion.ui.components.QualitiesRow
 import com.musictrainer.dccompanion.ui.components.StatValue
@@ -184,8 +184,8 @@ private fun SectionHeader(title: String, count: Int) {
 }
 
 /**
- * Same visual language as the Partie card (header, Qualities, maximums). Available: Modifier + Supprimer and an
- * "Attribuer" button. Assigned: Modifier, plus the "unlink" icon (Désattribuer) when not in play (no deletion); "EN JEU" badge when in play.
+ * Same visual language as the Partie card (header, Qualities, points). Available: Modifier, Attribuer (link) and
+ * Supprimer, all as icons in the header. Assigned: Modifier, plus the "unlink" icon (Désattribuer) when not in play (no deletion); "EN JEU" badge when in play.
  */
 @Composable
 private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit, onUnassign: () -> Unit) {
@@ -214,12 +214,20 @@ private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, o
                 }
             }
             when {
-                c.isAvailable -> CardActions(c.name, onEdit, onDelete)
-                // En jeu : la désattribution n'est pas autorisée (il faut d'abord retirer le Chaton du jeu).
-                c.isInPlay -> CardActions(c.name, onEdit, onDelete, canDelete = false)
+                // Disponible : Modifier, Attribuer (link), Supprimer (poubelle).
+                c.isAvailable -> CardActions(
+                    c.name, onEdit,
+                    CardAction(R.drawable.ic_action_link, "Attribuer ${c.name} à une joueuse", Brown, onClick = onAssign),
+                    deleteAction(c.name, onClick = onDelete)
+                )
+                // Attribué : jamais de poubelle. En jeu, la désattribution n'est pas autorisée (il faut d'abord retirer
+                // le Chaton du jeu) : même icône, désactivée et grisée.
                 else -> CardActions(
                     c.name, onEdit,
-                    CardAction(R.drawable.ic_action_unlink, "Désattribuer ${c.name}", Brown, onClick = onUnassign)
+                    CardAction(
+                        R.drawable.ic_action_unlink, "Désattribuer ${c.name}", Brown,
+                        enabled = !c.isInPlay, onClick = onUnassign
+                    )
                 )
             }
         }
@@ -232,6 +240,5 @@ private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, o
                 Brown, 14.sp, 18.dp
             )
         }
-        if (c.isAvailable) Choice("Attribuer à une joueuse", false, Modifier.fillMaxWidth(), onAssign)
     }
 }

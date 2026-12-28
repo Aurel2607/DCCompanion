@@ -2,7 +2,7 @@
 
 Pictogrammes des Qualités (Costaud, Malin, Mignon) : [Lucide](https://github.com/lucide-icons/lucide) (`dumbbell`, `lightbulb`, `smile`, aujourd'hui nommée `face-slightly-smiling`), convertis en VectorDrawable (`app/src/main/res/drawable/ic_quality_*.xml`). L'icône `smile` dérive de Feather.
 
-Pictogramme de désattribution : Lucide `unlink`, converti en VectorDrawable (`app/src/main/res/drawable/ic_action_unlink.xml`), même licence ISC.
+Pictogrammes d'attribution et de désattribution : Lucide `link` et `unlink`, convertis en VectorDrawable (`app/src/main/res/drawable/ic_action_link.xml`, `ic_action_unlink.xml`), même licence ISC.
 
 ## Lucide
 

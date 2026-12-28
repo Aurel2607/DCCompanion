@@ -20,27 +20,26 @@ import com.musictrainer.dccompanion.ui.theme.Brown
 private val ActionTouchSize = 56.dp
 private val ActionIconSize = 28.dp
 
-/** Seconde action d'une carte (icône teintée, libellé lu par TalkBack). */
+/** Action d'une carte (icône teintée, libellé lu par TalkBack). */
 internal class CardAction(
     val iconRes: Int, val description: String, val tint: Color, val enabled: Boolean = true, val onClick: () -> Unit
 )
 
+/** Action « Supprimer » (poubelle). */
+internal fun deleteAction(subject: String, enabled: Boolean = true, onClick: () -> Unit) =
+    CardAction(R.drawable.ic_action_delete, "Supprimer $subject", Bad, enabled, onClick)
+
 /**
- * Actions d'une carte sous forme d'icônes, avec un espace entre les deux pour éviter les appuis accidentels :
- * Modifier, puis une seconde action ([action]). [subject] (nom du Chaton) complète le libellé lu par TalkBack.
+ * Actions d'une carte sous forme d'icônes : Modifier, puis les [actions] dans l'ordre donné, avec 8 dp entre
+ * les boutons pour éviter les appuis accidentels. [subject] (nom du Chaton) complète le libellé lu par TalkBack.
  */
 @Composable
-internal fun CardActions(subject: String, onEdit: () -> Unit, action: CardAction) {
+internal fun CardActions(subject: String, onEdit: () -> Unit, vararg actions: CardAction) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         ActionIconButton(R.drawable.ic_action_edit, "Modifier $subject", Brown, true, onEdit)
-        ActionIconButton(action.iconRes, action.description, action.tint, action.enabled, action.onClick)
+        actions.forEach { ActionIconButton(it.iconRes, it.description, it.tint, it.enabled, it.onClick) }
     }
 }
-
-/** Modifier + Supprimer. */
-@Composable
-internal fun CardActions(subject: String, onEdit: () -> Unit, onDelete: () -> Unit, canDelete: Boolean = true) =
-    CardActions(subject, onEdit, CardAction(R.drawable.ic_action_delete, "Supprimer $subject", Bad, canDelete, onDelete))
 
 @Composable
 private fun ActionIconButton(res: Int, description: String, tint: Color, enabled: Boolean, onClick: () -> Unit) {
