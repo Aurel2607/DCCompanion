@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.CardActions
+import com.musictrainer.dccompanion.ui.components.QualitiesRow
 import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -63,10 +64,7 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
             }
             CardActions(c.name, onEdit, onDelete)
         }
-        Text(
-            "Costaud ${c.strong}  ·  Malin ${c.smart}  ·  Mignon ${c.cute}",
-            color = Ink, fontSize = 15.sp
-        )
+        QualitiesRow(c.strong, c.smart, c.cute, Ink, 24.sp, 28.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Counter(true, "Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onHeart(it) }
             Counter(false, "Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {

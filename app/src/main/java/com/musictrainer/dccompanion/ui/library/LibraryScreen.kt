@@ -40,6 +40,7 @@ import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.LoadProblem
+import com.musictrainer.dccompanion.ui.components.QualitiesRow
 import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -171,7 +172,7 @@ private fun TemplateCard(
             }
             CardActions(t.name, onEdit, onDelete, canDelete)
         }
-        Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
+        QualitiesRow(t.strong, t.smart, t.cute, Ink, 24.sp, 28.dp)
         // Maximums : mêmes icônes et couleurs que les compteurs du suivi.
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             StatValue(

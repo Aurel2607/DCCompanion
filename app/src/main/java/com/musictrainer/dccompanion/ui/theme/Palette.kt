@@ -11,3 +11,8 @@ internal val Good = Color(0xFF4E8A3E)
 internal val Bad = Color(0xFFB5453A)
 internal val Gold = Color(0xFFD9A441)
 internal val Idle = Color(0xFFEBDDB5)
+
+// Qualités (pictogrammes)
+internal val Terracotta = Color(0xFFC4673F)
+internal val MutedBlue = Color(0xFF5B7FA6)
+internal val Mauve = Color(0xFF9468A8)

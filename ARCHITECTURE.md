@@ -86,6 +86,7 @@ Invariant : une fiche référencée par le fichier du groupe existe toujours dan
 - **Nouveau champ persistant** : ajouter au modèle avec ses invariants, au DTO, aux deux sens de `JsonCharacterStore`, incrémenter la version, respecter la politique de migration ci-dessus, tester la migration depuis chaque version précédente.
 - **Actions croisant les deux collections** : uniquement dans `TemplateActions.kt`, en revérifiant les conditions au moment de l'action.
 - **ViewModels** : aucune référence entre eux ; ils ne possèdent ni copie de l'état ni sauvegarde.
+- **Pictogrammes** : vecteurs XML teintés à l'affichage (`ic_*` dans `res/drawable`), sans dépendance d'icônes. Les `ic_quality_*` (Qualités) sont les icônes Lucide `dumbbell`, `lightbulb` et `smile` (tracés et style de trait d'origine, licence ISC ; `smile` dérive de Feather, licence MIT) : mentions dans l'en-tête de chaque fichier et textes de licence dans `THIRD_PARTY_LICENSES.md`. Les composants partagés sont `StatIcons.kt` (compteurs, maximums, Qualités) et `CardActions.kt`.
 - **Périmètre** : pas d'entité ni de refactoring général non demandés ; garder les changements proportionnés (KISS).
 - **Vérification technique** : `testDebugUnitTest` puis `assembleDebug` (voir `README.md`). Les règles de travail avec les agents IA sont dans `CLAUDE.md`.
 
