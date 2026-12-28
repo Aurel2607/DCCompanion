@@ -74,6 +74,25 @@ Réflexion architecturale à mener **avant** l'enrichissement important du modè
 
 Les référentiels et contenus issus du matériel de jeu vivent dans un dépôt privé distinct du dépôt applicatif (voir `README.md`, « Contenus protégés »). À concevoir : format et contrat des référentiels, déploiement des données sur la tablette, persistance des données évolutives des personnages. Le moteur ne doit dépendre d'aucun contenu embarqué.
 
+### Racine de données externe (carte SD) — décidé, non commencé
+
+Décision : sortir les données métier du stockage interne privé de l'application et les centraliser dans un dossier accessible de la carte SD de la tablette (cible actuelle : `Documents/DCCompanion` sur la carte). Les référentiels de jeu et les données évolutives y sont distingués (mêmes deux familles que dans le dépôt de données privé). Aucune migration ni modification du code ou de la tablette n'est faite à ce stade.
+
+Approche : s'inspirer de la configuration d'une racine externe de MusicTrainer (dossier choisi par l'utilisateur via le sélecteur de dossier Android, permission persistante), en restant proportionné aux besoins.
+
+Exigences :
+
+- la migration préserve toutes les données existantes (sauvegarde de référence préalable, copie vérifiée avant tout changement de source) ;
+- une **source de vérité unique** à tout instant : jamais deux copies modifiables en parallèle ;
+- cas explicites de carte absente, retirée, en lecture seule ou de permission perdue : état visible, aucune écriture ailleurs en silence, aucune création d'un jeu de données vide qui masquerait l'existant, reprise possible.
+
+Points à étudier avant conception :
+
+- garanties du SAF : l'écriture atomique actuelle (fichier temporaire puis déplacement) n'est pas supposée transposable — atomicité du renommage, écrasement par flux (`w` contre `wt`), troncature en cas d'interruption, disponibilité de `moveDocument`/`renameDocument` selon le fournisseur ;
+- stratégie d'intégrité compensatoire : vérification par relecture, somme de contrôle ou révision dans le fichier, copie de secours (génération précédente) conservée, détection de fichier tronqué ;
+- performance et robustesse d'accès à la carte (latence, écritures fréquentes liées aux compteurs) ;
+- cohabitation avec la politique de migration et les invariants de `ARCHITECTURE.md` (propriétaire unique par collection, mutations validées, fichier corrompu préservé).
+
 ## Prévu : autres pistes identifiées
 
 Sans ordre de priorité arrêté :
