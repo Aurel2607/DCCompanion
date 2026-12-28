@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -61,8 +61,7 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
                         .clearAndSetSemantics { contentDescription = "Temporairement hors-jeu" }
                 )
             }
-            TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
-            TextButton(onClick = onDelete) { Text("Supprimer", color = Bad) }
+            CardActions(c.name, onEdit, onDelete)
         }
         Text(
             "Costaud ${c.strong}  ·  Malin ${c.smart}  ·  Mignon ${c.cute}",

@@ -38,6 +38,7 @@ import com.musictrainer.dccompanion.TemplatesInPlay
 import com.musictrainer.dccompanion.ui.characters.CharacterDialog
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.LoadProblem
 import com.musictrainer.dccompanion.ui.components.StatValue
 import com.musictrainer.dccompanion.ui.theme.Bad
@@ -168,8 +169,7 @@ private fun TemplateCard(
                     Text("EN JEU", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
-            TextButton(onClick = onEdit) { Text("Modifier", color = Brown) }
-            TextButton(onClick = onDelete, enabled = canDelete) { Text("Supprimer", color = if (canDelete) Bad else Brown) }
+            CardActions(t.name, onEdit, onDelete, canDelete)
         }
         Text("Costaud ${t.strong}  ·  Malin ${t.smart}  ·  Mignon ${t.cute}", color = Ink, fontSize = 15.sp)
         // Maximums : mêmes icônes et couleurs que les compteurs du suivi.
