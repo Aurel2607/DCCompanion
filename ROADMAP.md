@@ -24,13 +24,15 @@
   - **DEV-01.2 — Cycle de vie du Chaton** : *validé fonctionnellement sur la tablette* (confirmation avant retrait du jeu comprise). Collection unique de Chatons (`chatons.json`, v1) ; états Disponible, Attribué et En jeu dérivés ; attribution à une joueuse (une joueuse, un Chaton) ; mise en jeu sans copie ; retrait du jeu réversible à la place de la suppression ; création uniquement dans l'onglet Chatons ; migration automatique et sans perte des anciens fichiers (qui restent intacts), bloquée en cas de données ambiguës. Détails : `ARCHITECTURE.md`. Hors périmètre, à concevoir : transfert direct vers une autre joueuse, procédure de résolution des doublons de joueuses à la migration.
   - **DEV-01.3 — Désattribution du Chaton** : *validé fonctionnellement*, ajustements graphiques de l'onglet Chatons compris (panneaux de sections teintés, actions en icônes, indicateurs sur une ligne aux dimensions de l'onglet Partie). Action « Désattribuer » (avec confirmation) sur les Chatons attribués hors jeu : seule l'association à la joueuse disparaît, toutes les données sont conservées, la joueuse est libérée, aucune réinitialisation. Un Chaton en jeu doit d'abord être retiré du jeu ; seul un Chaton disponible peut être supprimé. Format de persistance inchangé. Cycle de vie : diagramme dans `ARCHITECTURE.md`.
 
-## En cours
-
-- **Sacs à dos des Chatons** (branche `feature/backpack`) : un sac par Chaton (nom, capacité entière strictement positive sans borne maximale, 5 par défaut, objets en texte libre), indépendant du statut. Incréments :
+- **Sacs à dos des Chatons** (chantier global, validé fonctionnellement sur tablette et fusionné dans `main`) : un sac par Chaton (nom, capacité entière strictement positive sans borne maximale, 5 par défaut, objets en texte libre), indépendant du statut. Incréments :
   - **BP-1 — Modèle, mutation, persistance** : *validé fonctionnellement* (aucune interface). `Backpack`, `CharacterManager.onBackpackChanged`, nom et capacité à la création, format `chatons.json` v2 et migration depuis la v1 à la première sauvegarde suivant une modification. Détails : `ARCHITECTURE.md`.
   - **BP-2 — Interface individuelle** : *validé fonctionnellement sur tablette*. Nom et capacité du contenant à la création (préremplis) ; icône de sac à dos sur toutes les cartes des onglets Partie et Chatons, sur la ligne des compteurs, à droite (pas dans l'en-tête) ; fenêtre d'édition : nom, capacité, indicateur d'occupation (dans la fenêtre seulement), liste défilante des objets (ajout, modification, suppression), un seul appel à l'enregistrement, refus affiché sans perdre le brouillon, Annuler abandonne le brouillon ; le brouillon et la fenêtre survivent à une rotation. Détails : `ARCHITECTURE.md`.
-  - **BP-3 — Inventaire collectif** : *prévu*. Fenêtre en lecture seule, depuis l'onglet Partie : sacs des Chatons en jeu, par Chaton (nom), dans l'ordre de l'écran Partie, sacs vides indiqués.
+  - **BP-3 — Inventaire collectif** : *validé fonctionnellement sur tablette*. Fenêtre en lecture seule, depuis l'onglet Partie (icône « Inventaire du groupe ») : sacs des Chatons en jeu, par Chaton (nom et nom du contenant), dans l'ordre de l'écran Partie, sacs vides indiqués, message si aucun Chaton en jeu, sans compteur d'occupation.
   - Hors périmètre : quantités, poids, catalogue, catégories, transfert entre Chatons, historique.
+
+## En cours
+
+Aucun chantier en cours.
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -41,7 +43,7 @@ Source : [`REX-01.md`](REX-01.md) (observations, décisions produit, règles mé
 Besoins constatés en partie (REX-01, O3 à O5) ou identifiés par la lecture des règles (B3, don de naissance) :
 
 - **Référentiel des talents** (lecture seule) et **talents acquis** par personnage.
-- **Sac de voyage** : pris en charge par le chantier « Sacs à dos des Chatons » (voir « En cours »).
+- **Sac de voyage** : pris en charge par le chantier « Sacs à dos des Chatons » (voir « Réalisé »).
 - **Don de naissance** : libellé et description.
 - **Réorganisation des cartes personnages** selon le placement des joueurs (donnée de la session, pas du personnage).
 - **Préparation scénaristique et aides à l'improvisation** : besoin majeur, de portée large, à découper avant tout développement.

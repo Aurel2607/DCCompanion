@@ -57,6 +57,12 @@ internal fun BackpackButton(backpack: Backpack, chatonName: String, onClick: () 
 
 private val BackpackTouchSize = 52.dp
 
+/** Ouvre l'inventaire collectif (lecture seule) depuis l'onglet Partie ; même icône et même zone tactile que le sac individuel. */
+@Composable
+internal fun GroupBackpackButton(onClick: () -> Unit) {
+    ActionIconButton(R.drawable.ic_action_backpack, "Inventaire du groupe", Brown, true, onClick, BackpackTouchSize)
+}
+
 @Composable
 private fun ActionIconButton(
     res: Int, description: String, tint: Color, enabled: Boolean, onClick: () -> Unit, touchSize: Dp = ActionTouchSize

@@ -2,9 +2,9 @@ package com.musictrainer.dccompanion.ui.characters
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,7 @@ import com.musictrainer.dccompanion.LoadStatus
 import com.musictrainer.dccompanion.playerKey
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.ui.components.GroupBackpackButton
 import com.musictrainer.dccompanion.ui.components.LoadProblem
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -41,6 +44,8 @@ fun CharactersScreen(vm: CharactersViewModel) {
     var editing by remember { mutableStateOf<Character?>(null) }
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Character?>(null) }
+    // Seul l'état d'ouverture est conservé à la rotation : la vue est en lecture seule, il n'y a aucune saisie à protéger.
+    var groupBackpacks by rememberSaveable { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
@@ -58,7 +63,10 @@ fun CharactersScreen(vm: CharactersViewModel) {
             if (vm.saveFailed) {
                 Banner("Sauvegarde impossible : les données restent en mémoire.", "Réessayer") { vm.onRetrySave() }
             }
-            BigButton("+ Mettre un Chaton en jeu", Modifier.fillMaxWidth()) { picking = true }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BigButton("+ Mettre un Chaton en jeu", Modifier.weight(1f)) { picking = true }
+                GroupBackpackButton { groupBackpacks = true }
+            }
             if (characters.isEmpty()) {
                 Text(
                     "Aucun Chaton en jeu. Mettez en jeu un Chaton attribué pour commencer.",
@@ -114,6 +122,7 @@ fun CharactersScreen(vm: CharactersViewModel) {
             confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } }
         )
     }
+    if (groupBackpacks) PartyBackpacksDialog(characters, onDismiss = { groupBackpacks = false })
     editing?.let { target ->
         CharacterDialog(
             "Modifier le Chaton", onDismiss = { editing = null },

@@ -49,6 +49,7 @@ Un tableau de bord pour animer la partie : seuls les **Chatons en jeu** y figure
 - nom de la joueuse affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) ; modifiable (il doit rester unique) ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
+- **inventaire du groupe** : l'icône de sac à dos à côté de « Mettre un Chaton en jeu » ouvre, en lecture seule, les sacs de tous les Chatons en jeu (nom du Chaton et du contenant, objets, ou « Sac vide ») ;
 - indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
 - sauvegarde automatique sur l'appareil et restauration au lancement suivant.
 
