@@ -19,12 +19,14 @@
 
 - **Carte** : onglet de visualisation d'une image choisie (sélecteur de fichiers Android), zoom et déplacement, référence conservée au redémarrage, gestion d'une image inaccessible ; validée sur tablette. Hors périmètre : marqueurs, itinéraires, plusieurs cartes, import PDF.
 
-## En cours
-
-- **DEV-01 — Cycle de vie du Chaton** (chantier global, en cours ; voir « Chantier préalable » et `REX-01.md`). Incréments :
+- **DEV-01 — Cycle de vie du Chaton** (chantier global, validé fonctionnellement et fusionné dans `main` ; voir « Chantier préalable » et `REX-01.md`). Incréments :
   - **DEV-01.1 — Réorganisation de la navigation** : *validé fonctionnellement*. Onglets réordonnés **Partie** (ex-Suivi, affiché au démarrage), **Chatons** (ex-Bibliothèque), **Carte**, **Tirage**. Navigation et vocabulaire visible uniquement : modèle, formats persistés et cartes personnages inchangés.
   - **DEV-01.2 — Cycle de vie du Chaton** : *validé fonctionnellement sur la tablette* (confirmation avant retrait du jeu comprise). Collection unique de Chatons (`chatons.json`, v1) ; états Disponible, Attribué et En jeu dérivés ; attribution à une joueuse (une joueuse, un Chaton) ; mise en jeu sans copie ; retrait du jeu réversible à la place de la suppression ; création uniquement dans l'onglet Chatons ; migration automatique et sans perte des anciens fichiers (qui restent intacts), bloquée en cas de données ambiguës. Détails : `ARCHITECTURE.md`. Hors périmètre, à concevoir : transfert direct vers une autre joueuse, procédure de résolution des doublons de joueuses à la migration.
-  - **DEV-01.3 — Désattribution du Chaton** : *implémenté, en attente de validation fonctionnelle*. Action « Désattribuer » (avec confirmation) sur les Chatons attribués hors jeu : seule l'association à la joueuse disparaît, toutes les données sont conservées, la joueuse est libérée, aucune réinitialisation. Un Chaton en jeu doit d'abord être retiré du jeu ; seul un Chaton disponible peut être supprimé. Format de persistance inchangé. Cycle de vie : diagramme dans `ARCHITECTURE.md`.
+  - **DEV-01.3 — Désattribution du Chaton** : *validé fonctionnellement*, ajustements graphiques de l'onglet Chatons compris (panneaux de sections teintés, actions en icônes, indicateurs sur une ligne aux dimensions de l'onglet Partie). Action « Désattribuer » (avec confirmation) sur les Chatons attribués hors jeu : seule l'association à la joueuse disparaît, toutes les données sont conservées, la joueuse est libérée, aucune réinitialisation. Un Chaton en jeu doit d'abord être retiré du jeu ; seul un Chaton disponible peut être supprimé. Format de persistance inchangé. Cycle de vie : diagramme dans `ARCHITECTURE.md`.
+
+## En cours
+
+Aucun chantier en cours.
 
 ## Prévu : évolutions issues de la première partie réelle
 

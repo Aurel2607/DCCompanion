@@ -136,7 +136,7 @@ Choix validés visuellement sur tablette. À respecter, ou à faire évoluer ici
 | Malin | ampoule (`ic_quality_smart`) | `MutedBlue` `#5B7FA6` | icône 28 dp, valeur 24 sp gras (`Ink`) |
 | Mignon | visage souriant (`ic_quality_cute`) | `Mauve` `#9468A8` | icône 28 dp, valeur 24 sp gras (`Ink`) |
 | Maximums (dialogues d'édition) | cœur et deux personnes | `Bad`, `Gold` | icône 18 dp, valeur 14 sp gras (`Brown`) |
-| Points actuels/maximum (onglet Chatons, lecture seule) | cœur et deux personnes | `Bad`, `Gold` | icône 18 dp, valeur « 7/10 » 14 sp gras (`Brown`) |
+| Indicateurs d'une carte de l'onglet Chatons (lecture seule) | une seule ligne : cœur actuel/max, amitié actuelle/max, délimiteur vertical fin (`Brown` à 35 %), puis Costaud, Malin, Mignon | couleurs des pictogrammes ci-dessus | icône 28 dp, valeur 24 sp gras (`Ink`) pour les cinq, dimensions de référence de l'onglet Partie (constantes partagées `IndicatorIconSize` et `IndicatorFontSize`) ; « 7/10 » ; 20 dp entre indicateurs ; si la ligne est trop étroite, les points passent au-dessus des Qualités (sans délimiteur, police inchangée) |
 | Modifier | crayon (`ic_action_edit`) | `Brown` | icône 28 dp, zone tactile 56 dp |
 | Supprimer (Chaton disponible) | poubelle (`ic_action_delete`) | `Bad` | icône 28 dp, zone tactile 56 dp |
 | Attribuer (Chaton disponible) | maillon (`ic_action_link`, Lucide `link`) | `Brown` | icône 28 dp, zone tactile 56 dp |
@@ -145,6 +145,7 @@ Choix validés visuellement sur tablette. À respecter, ou à faire évoluer ici
 | Hors-jeu | 💤 dans l'en-tête | — | 22 sp |
 
 - **Actions** : dans l'en-tête de carte, de gauche à droite : Modifier, puis Attribuer et Supprimer (Chaton disponible) ou Désattribuer (Chaton attribué) ; 8 dp entre les boutons ; icône désactivée = `Brown` à 40 % ; sur un Chaton en jeu de l'onglet Chatons, l'icône de désattribution (maillon brisé) reste affichée mais désactivée, sans message (hauteur de carte identique) ; la poubelle n'apparaît jamais dans la section Attribués et aucun bouton textuel de désattribution n'existe.
+- **Sections de l'onglet Chatons** : deux panneaux arrondis (18 dp, liseré 1,5 dp, 10 dp de marge interne) séparés de 20 dp, teintés en pastel dans la palette du thème (`SectionAvailable*` vert sauge pour Disponibles, `SectionAssigned*` bleu doux pour Attribués : fond, liseré, titre). En-tête de section : icône 28 dp (anneau vide `ic_section_available`, deux personnes `ic_stat_group`), titre 24 sp gras et pastille du nombre de Chatons ; lu « Disponibles : 3 ». Les cartes à l'intérieur sont inchangées, en 1 ou 2 colonnes selon l'orientation.
 - **Compteurs** : icône et valeur entre les boutons − et + (52 dp minimum), 12 dp entre les deux compteurs.
 - **En-tête de carte** (suivi et bibliothèque) : nom du Chaton en gras (`Brown`, 20 sp), joueuse entre parenthèses en `Ink` à 60 % (suivi), badge « EN JEU » (bibliothèque), puis actions à droite ; noms tronqués après 2 lignes, badge, indicateur et actions toujours visibles.
 - **Rythme vertical d'une fiche de suivi** : pas de marge haute (la zone tactile de 56 dp apporte 14 dp autour de chaque icône), 0 dp entre l'en-tête et les Qualités, 12 dp avant les compteurs, 14 dp en bas ; marges latérales 12 dp. Écart visible ≈ 14 dp entre les trois lignes.
