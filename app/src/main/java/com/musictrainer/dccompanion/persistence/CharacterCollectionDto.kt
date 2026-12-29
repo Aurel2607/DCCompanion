@@ -1,5 +1,6 @@
 package com.musictrainer.dccompanion.persistence
 
+import com.musictrainer.dccompanion.Backpack
 import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.playerKey
 import java.util.UUID
@@ -21,21 +22,30 @@ internal fun parseUuid(text: String): UUID {
  * Qualities. Available / assigned / in play are derived from [CharacterDto.playerName] and [CharacterDto.inPlay].
  *
  * Format versions: 1 = original (this file replaces characters.json and characterTemplates.json, which are only ever
- * read, once, by the migration).
+ * read, once, by the migration); 2 = adds the mandatory backpack of every Chaton. A version 1 file is read as
+ * "every Chaton has the default, empty backpack" ([CharacterDto.backpack] is null) and is only rewritten, as version 2,
+ * by the first save that follows a modification. Saves always write version 2.
  */
 data class CharacterCollectionDto(
     val version: Int,
     val characters: List<CharacterDto>,
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
 
         fun of(characters: List<Character>) = CharacterCollectionDto(CURRENT_VERSION, characters.map { CharacterDto.of(it) })
     }
 
     /** Throws [IllegalArgumentException] if the data cannot describe a consistent collection. */
     fun validate() {
-        require(version == CURRENT_VERSION) { "Unsupported data version: $version" }
+        require(version in 1..CURRENT_VERSION) { "Unsupported data version: $version" }
+        // The absence of a backpack is normal in version 1 only; in version 2 it is a corruption, never defaulted.
+        characters.forEach {
+            require((version == 1) == (it.backpack == null)) {
+                if (version == 1) "Unexpected backpack in a version 1 file (character ${it.id})"
+                else "Missing backpack (character ${it.id})"
+            }
+        }
         validateConsistency(toDomain()) // also checks the character invariants (Qualities, point bounds, in play => assigned)
     }
 
@@ -62,12 +72,27 @@ data class CharacterDto(
     val friendship: Int,
     val playerName: String? = null, // null = available
     val inPlay: Boolean = false,
+    val backpack: BackpackDto? = null, // null only in a version 1 file (see CharacterCollectionDto)
 ) {
     companion object {
-        fun of(c: Character) =
-            CharacterDto(c.id.toString(), c.name, c.strong, c.smart, c.cute, c.heart, c.friendship, c.playerName, c.inPlay)
+        fun of(c: Character) = CharacterDto(
+            c.id.toString(), c.name, c.strong, c.smart, c.cute, c.heart, c.friendship, c.playerName, c.inPlay,
+            BackpackDto.of(c.backpack)
+        )
     }
 
-    /** The character invariants are those of [Character] itself. */
-    fun toDomain() = Character(parseUuid(id), name, strong, smart, cute, heart, friendship, playerName, inPlay)
+    /** The character invariants are those of [Character] itself; a missing backpack (version 1) is the default one. */
+    fun toDomain() = Character(
+        parseUuid(id), name, strong, smart, cute, heart, friendship, playerName, inPlay,
+        backpack?.toDomain() ?: Backpack.default()
+    )
+}
+
+data class BackpackDto(val name: String, val capacity: Int, val items: List<String>) {
+    companion object {
+        fun of(b: Backpack) = BackpackDto(b.name, b.capacity, b.items)
+    }
+
+    /** Strict: the [Backpack] invariants apply as they are; nothing stored is repaired. */
+    fun toDomain() = Backpack(name, capacity, items)
 }

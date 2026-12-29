@@ -32,8 +32,12 @@ class CharactersViewModel(private val manager: CharacterManager) : ViewModel() {
 
     fun onRetryLoad() = manager.onRetryLoad()
     fun onRetrySave() = manager.onRetrySave()
-    fun onCharacterCreated(name: String, strong: Int, smart: Int, cute: Int) =
-        manager.onCharacterCreated(name, strong, smart, cute)
+    fun onCharacterCreated(
+        name: String, strong: Int, smart: Int, cute: Int,
+        backpackName: String = "", backpackCapacity: Int = Backpack.DEFAULT_CAPACITY,
+    ) = manager.onCharacterCreated(name, strong, smart, cute, backpackName, backpackCapacity)
+    fun onBackpackChanged(id: UUID, name: String, capacity: Int, items: List<String>): BackpackResult =
+        manager.onBackpackChanged(id, name, capacity, items)
     fun onCharacterAssigned(id: UUID, playerName: String = ""): AssignResult = manager.onCharacterAssigned(id, playerName)
     fun onCharacterUnassigned(id: UUID): UnassignResult = manager.onCharacterUnassigned(id)
     fun onPutInPlay(id: UUID): PutInPlayResult = manager.onPutInPlay(id)

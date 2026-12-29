@@ -26,7 +26,11 @@
 
 ## En cours
 
-Aucun chantier en cours.
+- **Sacs à dos des Chatons** (branche `feature/backpack`) : un sac par Chaton (nom, capacité entière strictement positive sans borne maximale, 5 par défaut, objets en texte libre), indépendant du statut. Incréments :
+  - **BP-1 — Modèle, mutation, persistance** : *réalisé, en attente de validation* (aucune interface). `Backpack`, `CharacterManager.onBackpackChanged`, nom et capacité à la création, format `chatons.json` v2 et migration depuis la v1 à la première sauvegarde suivant une modification. Détails : `ARCHITECTURE.md`.
+  - **BP-2 — Interface individuelle** : *prévu*. Icône de sac à dos sur les cartes des onglets Partie et Chatons (tous statuts) ; fenêtre flottante de consultation et modification du nom, de la capacité et des objets, avec indicateur d'occupation (dans la fenêtre seulement), validation et annulation ; un enregistrement sans changement ne signale pas d'erreur.
+  - **BP-3 — Inventaire collectif** : *prévu*. Fenêtre en lecture seule, depuis l'onglet Partie : sacs des Chatons en jeu, par Chaton (nom), dans l'ordre de l'écran Partie, sacs vides indiqués.
+  - Hors périmètre : quantités, poids, catalogue, catégories, transfert entre Chatons, historique.
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -37,7 +41,7 @@ Source : [`REX-01.md`](REX-01.md) (observations, décisions produit, règles mé
 Besoins constatés en partie (REX-01, O3 à O5) ou identifiés par la lecture des règles (B3, don de naissance) :
 
 - **Référentiel des talents** (lecture seule) et **talents acquis** par personnage.
-- **Sac de voyage** : cinq objets importants au maximum, librement décrits, acquisition, perte et remplacement.
+- **Sac de voyage** : pris en charge par le chantier « Sacs à dos des Chatons » (voir « En cours »).
 - **Don de naissance** : libellé et description.
 - **Réorganisation des cartes personnages** selon le placement des joueurs (donnée de la session, pas du personnage).
 - **Préparation scénaristique et aides à l'improvisation** : besoin majeur, de portée large, à découper avant tout développement.

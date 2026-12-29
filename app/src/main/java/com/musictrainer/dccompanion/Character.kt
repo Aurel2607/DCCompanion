@@ -25,6 +25,8 @@ data class Character(
     val playerName: String? = null,
     /** Taking part in the current game. Only an assigned Chaton can be in play. */
     val inPlay: Boolean = false,
+    /** The Chaton's single container; belongs to the Chaton whatever its status, and is never reset by a status change. */
+    val backpack: Backpack = Backpack.default(),
 ) {
     // The single place where the character invariants live: persistence and the manager rely on it, not on copies of it.
     init {
@@ -65,11 +67,12 @@ data class Character(
     fun unassigned() = copy(playerName = null)
     fun putInPlay() = copy(inPlay = true)
     fun removedFromPlay() = copy(inPlay = false)
+    fun withBackpack(backpack: Backpack) = copy(backpack = backpack)
 
     companion object {
-        /** A new Chaton is available (no player) and starts with full points. */
-        fun create(id: UUID, name: String, strong: Int, smart: Int, cute: Int) =
-            Character(id, name, strong, smart, cute, strong + smart, cute)
+        /** A new Chaton is available (no player), starts with full points and an empty backpack. */
+        fun create(id: UUID, name: String, strong: Int, smart: Int, cute: Int, backpack: Backpack = Backpack.default()) =
+            Character(id, name, strong, smart, cute, strong + smart, cute, backpack = backpack)
     }
 }
 

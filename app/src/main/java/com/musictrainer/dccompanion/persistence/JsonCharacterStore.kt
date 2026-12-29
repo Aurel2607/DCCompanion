@@ -48,6 +48,9 @@ class JsonCharacterStore(
                     .put("heart", it.heart).put("friendship", it.friendship)
                     .put("inPlay", it.inPlay)
                 if (it.playerName != null) obj.put("playerName", it.playerName) // absent = available
+                it.backpack?.let { b ->
+                    obj.put("backpack", JSONObject().put("name", b.name).put("capacity", b.capacity).put("items", JSONArray(b.items)))
+                }
                 arr.put(obj)
             }
         })
@@ -56,8 +59,9 @@ class JsonCharacterStore(
     private fun decode(text: String): CharacterCollectionDto {
         val root = JSONObject(text)
         val arr = root.getJSONArray("characters")
+        val version = root.getInt("version")
         return CharacterCollectionDto(
-            version = root.getInt("version"),
+            version = version,
             characters = List(arr.length()) { i ->
                 arr.getJSONObject(i).let {
                     CharacterDto(
@@ -65,10 +69,29 @@ class JsonCharacterStore(
                         it.getInt("strong"), it.getInt("smart"), it.getInt("cute"),
                         it.getInt("heart"), it.getInt("friendship"),
                         playerName = if (it.has("playerName") && !it.isNull("playerName")) it.getString("playerName") else null,
-                        inPlay = it.getBoolean("inPlay")
+                        inPlay = it.getBoolean("inPlay"),
+                        backpack = decodeBackpack(it, version)
                     )
                 }
             }
+        )
+    }
+
+    /**
+     * Version 1 has no backpack (null, the default applies later); a backpack key there is refused. From version 2 the
+     * backpack and each of its fields are mandatory and strictly typed: nothing is coerced or defaulted.
+     */
+    private fun decodeBackpack(row: JSONObject, version: Int): BackpackDto? {
+        if (version < 2) {
+            require(!row.has("backpack")) { "Unexpected backpack in a version 1 file" }
+            return null
+        }
+        val o = row.get("backpack") as? JSONObject ?: throw IllegalArgumentException("Invalid backpack")
+        val items = o.get("items") as? JSONArray ?: throw IllegalArgumentException("Invalid backpack items")
+        return BackpackDto(
+            name = o.get("name") as? String ?: throw IllegalArgumentException("Invalid backpack name"),
+            capacity = o.get("capacity") as? Int ?: throw IllegalArgumentException("Invalid backpack capacity"),
+            items = List(items.length()) { i -> items.get(i) as? String ?: throw IllegalArgumentException("Invalid backpack item") }
         )
     }
 }

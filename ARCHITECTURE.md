@@ -23,6 +23,7 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 | `ResolutionViewModel.kt`, `Resolution.kt` | État du tirage et calcul déterministe des résultats |
 | `CharactersViewModel.kt` | Consommateur du gestionnaire ; vues dérivées : disponibles, attribués, en jeu, attribués hors jeu |
 | `Character.kt` | Modèle `Character` (le Chaton), invariants, états dérivés, génération de noms |
+| `Backpack.kt` | Valeur `Backpack` (nom, capacité, objets) et ses invariants ; normalisation de la saisie |
 | `persistence/` | Contrat `ICharacterStore` (`Missing`, `Loaded`, `Failed` ; sauvegarde `Result<Unit>`), `JsonCharacterStore`, DTO versionné (`CharacterCollectionDto`, `validateConsistency`), `AtomicWrite.kt` ; `LegacyData.kt` : lecture seule des anciens fichiers et règles de migration |
 | `ui/Root.kt` | Navigation entre les quatre onglets, dans l'ordre Partie (défaut), Chatons, Carte, Tirage (onglet conservé par `rememberSaveable`) |
 | `ui/resolution/` | Onglet Tirage : écran, saisie des dés, pense-bête des règles |
@@ -35,7 +36,7 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 
 ## 3. Modèle de données
 
-**`Character`** (le Chaton, entité unique) : `id` (UUID permanent, jamais modifié), `name`, `strong`/`smart`/`cute` (Qualités 1..6), `heart`, `friendship` (points courants), `playerName` (joueuse, `null` = pas de joueuse, jamais vide), `inPlay` (participe à la partie). Le constructeur fait respecter les invariants, dont : un Chaton en jeu est attribué. Maximums dérivés, non stockés : cœur max = Costaud + Malin, amitié max = Mignon.
+**`Character`** (le Chaton, entité unique) : `id` (UUID permanent, jamais modifié), `name`, `strong`/`smart`/`cute` (Qualités 1..6), `heart`, `friendship` (points courants), `playerName` (joueuse, `null` = pas de joueuse, jamais vide), `inPlay` (participe à la partie), `backpack` (le sac à dos, voir ci-dessous). Le constructeur fait respecter les invariants, dont : un Chaton en jeu est attribué. Maximums dérivés, non stockés : cœur max = Costaud + Malin, amitié max = Mignon.
 
 Les trois concepts métier sont **dérivés**, sans classes ni collections distinctes :
 
@@ -45,7 +46,9 @@ Les trois concepts métier sont **dérivés**, sans classes ni collections disti
 | Chaton attribué | `playerName != null` (association avec la joueuse, qui ne se défait que par la désattribution) |
 | Chaton en jeu | attribué et `inPlay` |
 
-`Character.status` (`CharacterStatus` : `FREE`, `ASSOCIATED`, `IN_PLAY`) est la propriété calculée, en lecture seule et non persistée, qui interprète `playerName` et `inPlay` en un seul endroit ; `isAvailable`, `isAssigned` et `isInPlay` s'appuient sur elle (`FREE`, non `FREE`, `IN_PLAY`). Le format JSON est inchangé.
+`Character.status` (`CharacterStatus` : `FREE`, `ASSOCIATED`, `IN_PLAY`) est la propriété calculée, en lecture seule et non persistée, qui interprète `playerName` et `inPlay` en un seul endroit ; `isAvailable`, `isAssigned` et `isInPlay` s'appuient sur elle (`FREE`, non `FREE`, `IN_PLAY`).
+
+**`Backpack`** (un seul par Chaton, quel que soit son statut ; ni historique ni transfert) : `name` (non vide, sans espaces périphériques, défaut « Sac à dos »), `capacity` (entier strictement positif, sans borne maximale, défaut 5) et `items` (lignes de texte libre, non vides, sans espaces périphériques, ordre de saisie et doublons conservés, au plus `capacity`). Valeur immuable : `items` est une copie en lecture seule, modifiable uniquement par `CharacterManager.onBackpackChanged`, qui remplace nom, capacité et contenu en une seule étape (saisie nettoyée : espaces retirés, lignes vides supprimées ; nom vide = nom actuel). Une capacité hors bornes ou inférieure au contenu est refusée sans rien modifier (`BackpackResult.InvalidCapacity` / `OverCapacity`) ; une demande identique à l'état actuel est `Unchanged` : ce n'est pas un refus et aucune sauvegarde n'a lieu. Les autres mutations (statut, modification du Chaton, points) conservent le sac ; la suppression du Chaton le supprime. Nom et capacité se fixent à la création (`onCharacterCreated`). Aucun contenu de jeu n'est embarqué.
 
 Invariants de collection (`validateConsistency`, appliqués au fichier, aux mutations et à la migration) : UUID uniques ; une joueuse n'est associée qu'à un seul Chaton (noms comparés sans tenir compte de la casse ni des espaces périphériques). Il n'existe pas de registre indépendant des joueuses.
 
@@ -69,7 +72,7 @@ Règles des transitions :
 - **Mettre en jeu** / **Retirer du jeu** : ne modifient que `inPlay` ; aucune copie, aucune donnée perdue ni réinitialisée.
 - **Supprimer** : réservé à un Chaton **disponible**.
 
-Le format de persistance est inchangé (`chatons.json` v1) : désattribuer retire simplement `playerName`. Hors périmètre actuel : transfert direct vers une autre joueuse, suppression d'un Chaton attribué. Renommer la joueuse d'un Chaton attribué reste possible comme correction du nom (unicité exigée) ; ce n'est pas un transfert.
+Désattribuer ne change pas le format de persistance : désattribuer retire simplement `playerName`. Hors périmètre actuel : transfert direct vers une autre joueuse, suppression d'un Chaton attribué. Renommer la joueuse d'un Chaton attribué reste possible comme correction du nom (unicité exigée) ; ce n'est pas un transfert.
 
 ### Noms automatiques
 
@@ -79,7 +82,7 @@ Le format de persistance est inchangé (`chatons.json` v1) : désattribuer retir
 
 **Carte** : seule la référence (URI SAF, texte) de l'image choisie est conservée, dans les `SharedPreferences` `map` (clé `mapUri`) ; l'image n'est jamais copiée ni embarquée. L'accès est gardé après redémarrage par `takePersistableUriPermission` (lecture seule) ; la permission de l'image remplacée est relâchée. Formats acceptés : PNG, JPEG, WebP. L'image est décodée hors du thread UI, sous-échantillonnée à 4096 px maximum par côté ; toute erreur de lecture (fichier supprimé, déplacé, permission perdue) affiche un bandeau proposant de choisir une autre carte. Zoom de 1× à 8×, déplacement borné à la zone d'affichage ; le zoom n'est pas conservé.
 
-Un fichier JSON dans `filesDir` : **`chatons.json`** (version de format **1**), source de vérité unique de la collection de Chatons. Les anciens `characters.json` (v1–3) et `characterTemplates.json` (v1) ne sont lus qu'une fois, par la migration ci-dessous, et ne sont **jamais modifiés ni supprimés**.
+Un fichier JSON dans `filesDir` : **`chatons.json`** (version de format **2**), source de vérité unique de la collection de Chatons. Les anciens `characters.json` (v1–3) et `characterTemplates.json` (v1) ne sont lus qu'une fois, par la migration ci-dessous, et ne sont **jamais modifiés ni supprimés**.
 
 - Chaque modification valide est sauvegardée automatiquement ; seul le dernier état est écrit, dans l'ordre, par un unique consommateur par fichier. Une modification invalide ou sans effet ne change rien et ne déclenche aucune sauvegarde.
 - Écriture atomique (fichier temporaire synchronisé puis déplacement), hors du thread UI.
@@ -93,7 +96,9 @@ Un fichier JSON dans `filesDir` : **`chatons.json`** (version de format **1**), 
 | Version | Contenu |
 | --- | --- |
 | 1 | `characters` : liste de Chatons `id` (UUID canonique), `name`, `strong`, `smart`, `cute`, `heart`, `friendship`, `playerName` (absent = disponible), `inPlay` (booléen) |
+| 2 | Version 1 + `backpack` obligatoire pour chaque Chaton : `name` (chaîne), `capacity` (entier), `items` (tableau de chaînes) |
 
+**Migration v1 → v2.** Un fichier v1 se lit comme « tous les Chatons ont le sac par défaut, vide », sans autre changement. La lecture n'écrit rien : le fichier reste en v1 jusqu'à la première sauvegarde suivant une modification effective, qui l'écrit en v2 (les sauvegardes écrivent toujours la version courante). L'absence de `backpack` est normale en v1 uniquement : en v2 elle est une corruption (de même qu'un champ manquant, d'un autre type, ou un invariant non respecté), refusée sans valeur par défaut, fichier préservé ; un `backpack` dans un fichier v1 est refusé aussi. Une fois en v2, une ancienne version de l'application ne relit plus le fichier (version incompatible).
 **Politique de migration (à conserver pour toute nouvelle version) :** une version supérieure à la version courante est refusée et préservée ; les données existantes ne sont jamais écrasées avant validation complète du résultat.
 
 ### Migration depuis `characters.json` + `characterTemplates.json` (DEV-01.2)
@@ -165,7 +170,8 @@ Tests JVM dans `app/src/test/...` (aucun test d'interface automatisé à ce jour
 | Modèle et noms | `CharacterTest`, `DefaultNameTest` |
 | Cycle de vie du Chaton (attribution, unicité joueuse/Chaton, mise en jeu, retrait et remise en jeu) | `CharacterManagerTest` |
 | Désattribution (données conservées, refus en jeu, joueuse libérée, persistance) | `UnassignTest` |
-| Persistance (aller-retour, fichiers invalides préservés, échecs d'écriture) | `JsonCharacterStoreTest` |
+| Persistance (aller-retour, fichiers invalides préservés, échecs d'écriture, format v1 et v2) | `JsonCharacterStoreTest` |
+| Sac à dos (valeur, invariants, immuabilité ; mutation, résultats, conservation, migration v1 → v2 via le gestionnaire) | `BackpackTest`, `BackpackManagerTest` |
 | Migration (règles, anciennes versions, conflits, fichiers réels temporaires) | `LegacyMigrationTest`, `MigrationLifecycleTest` (écriture initiale, échec, absence de retour aux anciens fichiers) |
 | Cycle de vie des sauvegardes | `SaveLifecycleTest` |
 

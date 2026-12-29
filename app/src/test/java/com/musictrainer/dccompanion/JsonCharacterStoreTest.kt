@@ -76,7 +76,69 @@ class JsonCharacterStoreTest {
     fun emptyFileFailsAndIsPreserved() = runTest { assertFailedAndPreserved("") }
 
     @Test
-    fun unsupportedVersionFailsAndIsPreserved() = runTest { assertFailedAndPreserved(json(row(), version = 2)) }
+    fun unsupportedVersionFailsAndIsPreserved() = runTest {
+        assertFailedAndPreserved(withBp(3, bp()))
+        assertFailedAndPreserved(withBp(0, bp()))
+    }
+
+    private fun bp(name: String = "\"Sac\"", capacity: String = "5", items: String = "[]") =
+        ""","backpack":{"name":$name,"capacity":$capacity,"items":$items}"""
+
+    private fun withBp(version: Int, extra: String) = json(row(extra = ""","inPlay":false$extra"""), version = version)
+    private fun v2(extra: String) = withBp(2, extra)
+
+    @Test
+    fun backpackRoundTripKeepsNameCapacityAndOrderedItems() = runTest {
+        val c = availableChaton(1).withBackpack(Backpack("Besace \"X\"", 7, listOf("b", "a", "b", "élément, long\nsur deux lignes")))
+        assertTrue(store().save(dto(c, availableChaton(2))).isSuccess)
+        assertEquals(LoadResult.Loaded(dto(c, availableChaton(2))), store().load())
+        assertTrue(file.readText().contains("\"version\":2"))
+    }
+
+    @Test
+    fun aBackpackOf50ItemsRoundTrips() = runTest {
+        val items = List(50) { "objet ${it + 1}" }
+        val c = availableChaton(1).withBackpack(Backpack("Malle", 50, items))
+        assertTrue(store().save(dto(c)).isSuccess)
+        val loaded = (store().load() as LoadResult.Loaded).collection.toDomain().single()
+        assertEquals(items, loaded.backpack.items)
+        assertEquals(50, loaded.backpack.capacity)
+    }
+
+    @Test
+    fun version1FileLoadsWithDefaultEmptyBackpacksAndIsNotRewritten() = runTest {
+        val content = json(row(), row(id = testUuid(2).toString(), extra = ""","playerName":"Alice","inPlay":true"""))
+        file.writeText(content)
+        val loaded = (store().load() as LoadResult.Loaded).collection
+        assertEquals(1, loaded.version)
+        assertTrue(loaded.toDomain().all { it.backpack == Backpack.default() })
+        assertEquals(content, file.readText()) // reading never migrates the file
+    }
+
+    @Test
+    fun incompleteOrInvalidVersion2FileFailsAndIsPreserved() = runTest {
+        assertFailedAndPreserved(json(row(), version = 2)) // backpack missing: a corruption in v2, not a default
+        assertFailedAndPreserved(v2(""","backpack":null"""))
+        assertFailedAndPreserved(v2(""","backpack":{"capacity":5,"items":[]}"""))
+        assertFailedAndPreserved(v2(""","backpack":{"name":"S","items":[]}"""))
+        assertFailedAndPreserved(v2(""","backpack":{"name":"S","capacity":5}"""))
+        assertFailedAndPreserved(v2(bp(name = "3")))        // wrong types are not coerced
+        assertFailedAndPreserved(v2(bp(capacity = "\"5\"")))
+        assertFailedAndPreserved(v2(bp(items = "[1]")))
+        assertFailedAndPreserved(v2(bp(items = "\"x\"")))
+        assertFailedAndPreserved(v2(bp(name = "\"  \"")))  // invariants are not repaired
+        assertFailedAndPreserved(v2(bp(name = "\" S\"")))
+        assertFailedAndPreserved(v2(bp(capacity = "0")))
+        assertFailedAndPreserved(v2(bp(capacity = "-1")))
+        assertFailedAndPreserved(v2(bp(capacity = "2", items = "[\"a\",\"b\",\"c\"]")))
+        assertFailedAndPreserved(v2(bp(items = "[\"\"]")))
+        assertFailedAndPreserved(v2(bp(items = "[\" a\"]")))
+    }
+
+    @Test
+    fun backpackInAVersion1FileFailsAndIsPreserved() = runTest {
+        assertFailedAndPreserved(json(row(extra = ""","inPlay":false${bp()}""")))
+    }
 
     @Test
     fun invalidDataFailsAndIsPreserved() = runTest {
