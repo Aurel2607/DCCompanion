@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.musictrainer.dccompanion.Backpack
 import com.musictrainer.dccompanion.R
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -41,9 +43,25 @@ internal fun CardActions(subject: String, onEdit: () -> Unit, vararg actions: Ca
     }
 }
 
+/**
+ * Accès au sac à dos d'un Chaton : une icône sur la ligne des compteurs, à droite (jamais dans l'en-tête). Zone tactile
+ * de 52 dp, la hauteur minimale des boutons de la ligne des compteurs de la fiche Partie. Le libellé lu par TalkBack
+ * est le nom du sac et celui du Chaton ; le remplissage du sac n'est montré que dans la fenêtre du sac.
+ */
 @Composable
-private fun ActionIconButton(res: Int, description: String, tint: Color, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(ActionTouchSize)) {
+internal fun BackpackButton(backpack: Backpack, chatonName: String, onClick: () -> Unit) {
+    ActionIconButton(
+        R.drawable.ic_action_backpack, "${backpack.name} de $chatonName", Brown, true, onClick, BackpackTouchSize
+    )
+}
+
+private val BackpackTouchSize = 52.dp
+
+@Composable
+private fun ActionIconButton(
+    res: Int, description: String, tint: Color, enabled: Boolean, onClick: () -> Unit, touchSize: Dp = ActionTouchSize
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(touchSize)) {
         Image(
             painterResource(res), contentDescription = description,
             colorFilter = ColorFilter.tint(if (enabled) tint else Brown.copy(alpha = 0.4f)),

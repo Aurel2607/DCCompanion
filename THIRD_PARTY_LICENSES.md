@@ -4,6 +4,8 @@ Pictogrammes des Qualités (Costaud, Malin, Mignon) : [Lucide](https://github.co
 
 Pictogrammes d'attribution et de désattribution : Lucide `link` et `unlink`, convertis en VectorDrawable (`app/src/main/res/drawable/ic_action_link.xml`, `ic_action_unlink.xml`), même licence ISC.
 
+Pictogramme du sac à dos : Lucide `backpack`, converti en VectorDrawable (`app/src/main/res/drawable/ic_action_backpack.xml`), même licence ISC.
+
 ## Lucide
 
 ```text

@@ -32,6 +32,9 @@ import com.musictrainer.dccompanion.ui.theme.SectionAvailableEdge
 import com.musictrainer.dccompanion.ui.theme.SectionAvailableTitle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import com.musictrainer.dccompanion.Backpack
+import com.musictrainer.dccompanion.ui.characters.BackpackSettings
+import com.musictrainer.dccompanion.ui.components.BackpackButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -124,7 +127,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
                         "Disponibles", R.drawable.ic_section_available, available, columns,
                         SectionColors(SectionAvailableBg, SectionAvailableEdge, SectionAvailableTitle)
                     ) { c ->
-                        ChatonCard(c, onEdit = { editing = c }, onDelete = { deleting = c }, onAssign = { assigning = c }, onUnassign = {})
+                        ChatonCard(c, onEdit = { editing = c }, onDelete = { deleting = c }, onAssign = { assigning = c }, onUnassign = {}, onBackpack = { vm.onBackpackOpened(c.id) })
                     }
                 }
                 item(key = "panel-assigned") {
@@ -132,7 +135,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
                         "Attribués", R.drawable.ic_stat_group, assigned, columns,
                         SectionColors(SectionAssignedBg, SectionAssignedEdge, SectionAssignedTitle)
                     ) { c ->
-                        ChatonCard(c, onEdit = { editing = c }, onDelete = {}, onAssign = {}, onUnassign = { unassigning = c })
+                        ChatonCard(c, onEdit = { editing = c }, onDelete = {}, onAssign = {}, onUnassign = { unassigning = c }, onBackpack = { vm.onBackpackOpened(c.id) })
                     }
                 }
             }
@@ -140,8 +143,13 @@ fun ChatonsScreen(vm: CharactersViewModel) {
     }
 
     if (creating) {
-        CharacterDialog("Nouveau Chaton", onDismiss = { creating = false }) { name, s, m, c, _ ->
-            vm.onCharacterCreated(name, s, m, c)
+        CharacterDialog(
+            "Nouveau Chaton", onDismiss = { creating = false },
+            initialBackpack = BackpackSettings(Backpack.DEFAULT_NAME, Backpack.DEFAULT_CAPACITY)
+        ) { name, s, m, c, _, backpack ->
+            vm.onCharacterCreated(
+                name, s, m, c, backpack?.name ?: "", backpack?.capacity ?: Backpack.DEFAULT_CAPACITY
+            )
             creating = false
         }
     }
@@ -151,7 +159,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
             initialName = target.name, initialStrong = target.strong,
             initialSmart = target.smart, initialCute = target.cute,
             initialPlayerName = target.playerName // null (available) hides the player field
-        ) { name, s, m, c, player ->
+        ) { name, s, m, c, player, _ ->
             val taken = player.isNotBlank() &&
                 vm.characters.any { it.id != target.id && it.playerName?.let { p -> playerKey(p) } == playerKey(player) }
             if (taken) notice = "Modification refusée : une joueuse ne peut être associée qu'à un seul Chaton."
@@ -245,7 +253,10 @@ private fun SectionPanel(
  * Supprimer, all as icons in the header. Assigned: Modifier, plus the "unlink" icon (Désattribuer) when not in play (no deletion); "EN JEU" badge when in play.
  */
 @Composable
-private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit, onUnassign: () -> Unit) {
+private fun ChatonCard(
+    c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit, onUnassign: () -> Unit,
+    onBackpack: () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
             .border(2.dp, Brown, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -301,7 +312,8 @@ private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, o
                     "Points d'amitié : ${c.friendship} sur ${c.friendshipMax}", Ink, IndicatorFontSize, IndicatorIconSize
                 )
             },
-            qualities = { QualitiesRow(c.strong, c.smart, c.cute, Ink, IndicatorFontSize, IndicatorIconSize) }
+            qualities = { QualitiesRow(c.strong, c.smart, c.cute, Ink, IndicatorFontSize, IndicatorIconSize) },
+            action = { BackpackButton(c.backpack, c.name, onBackpack) }
         )
     }
 }
@@ -309,14 +321,17 @@ private fun ChatonCard(c: Character, onEdit: () -> Unit, onDelete: () -> Unit, o
 /**
  * Points | Qualités sur une ligne, séparés par un fin délimiteur vertical. Si la ligne est trop étroite, les deux
  * groupes passent l'un sous l'autre (le délimiteur n'est alors pas affiché) : jamais de chevauchement ni de police réduite.
+ * [action] (accès au sac à dos) reste à l'extrémité droite de la ligne des points : après les Qualités sur une ligne,
+ * ou à droite des points lorsque les Qualités passent dessous.
  */
 @Composable
-private fun IndicatorsLine(points: @Composable () -> Unit, qualities: @Composable () -> Unit) {
+private fun IndicatorsLine(points: @Composable () -> Unit, qualities: @Composable () -> Unit, action: @Composable () -> Unit) {
     Layout(
         content = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) { points() }
             Box(Modifier.width(1.dp).height(IndicatorIconSize).background(Brown.copy(alpha = 0.35f)))
             Row(verticalAlignment = Alignment.CenterVertically) { qualities() }
+            Box { action() }
         },
         modifier = Modifier.fillMaxWidth()
     ) { measurables, constraints ->
@@ -324,20 +339,24 @@ private fun IndicatorsLine(points: @Composable () -> Unit, qualities: @Composabl
         val p = measurables[0].measure(loose)
         val divider = measurables[1].measure(loose)
         val q = measurables[2].measure(loose)
+        val a = measurables[3].measure(loose)
         val gap = 16.dp.roundToPx()
-        val oneLine = p.width + gap + divider.width + gap + q.width <= constraints.maxWidth
+        val oneLine = p.width + gap + divider.width + gap + q.width + gap + a.width <= constraints.maxWidth
         if (oneLine) {
-            val h = maxOf(p.height, q.height)
+            val h = maxOf(p.height, q.height, a.height)
             layout(constraints.maxWidth, h) {
                 p.placeRelative(0, (h - p.height) / 2)
                 divider.placeRelative(p.width + gap, (h - divider.height) / 2)
                 q.placeRelative(p.width + gap + divider.width + gap, (h - q.height) / 2)
+                a.placeRelative(constraints.maxWidth - a.width, (h - a.height) / 2)
             }
         } else {
             val lineGap = 6.dp.roundToPx()
-            layout(constraints.maxWidth, p.height + lineGap + q.height) {
-                p.placeRelative(0, 0)
-                q.placeRelative(0, p.height + lineGap)
+            val top = maxOf(p.height, a.height)
+            layout(constraints.maxWidth, top + lineGap + q.height) {
+                p.placeRelative(0, (top - p.height) / 2)
+                a.placeRelative(constraints.maxWidth - a.width, (top - a.height) / 2)
+                q.placeRelative(0, top + lineGap)
             }
         }
     }

@@ -1,5 +1,8 @@
 package com.musictrainer.dccompanion
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import java.util.UUID
 
@@ -13,7 +16,8 @@ sealed interface LoadStatus {
 
 /**
  * Consumer of the application-wide [CharacterManager] for the "Partie" and "Chatons" screens: it only exposes its
- * state and forwards events. It owns no copy and no save, so destroying it loses nothing.
+ * state and forwards events. It owns no copy and no save, so destroying it loses nothing (only the transient
+ * backpack draft, see [BackpackDraft]).
  */
 class CharactersViewModel(private val manager: CharacterManager) : ViewModel() {
     val characters: List<Character> get() = manager.characters
@@ -38,6 +42,26 @@ class CharactersViewModel(private val manager: CharacterManager) : ViewModel() {
     ) = manager.onCharacterCreated(name, strong, smart, cute, backpackName, backpackCapacity)
     fun onBackpackChanged(id: UUID, name: String, capacity: Int, items: List<String>): BackpackResult =
         manager.onBackpackChanged(id, name, capacity, items)
+
+    /** The backpack dialog in progress (null = closed). Kept here so it survives a rotation; see [BackpackDraft]. */
+    var backpackDraft by mutableStateOf<BackpackDraft?>(null); private set
+
+    /** Opens the dialog on the current backpack of the Chaton; nothing happens if it no longer exists. */
+    fun onBackpackOpened(id: UUID) {
+        val c = manager.characters.firstOrNull { it.id == id } ?: return
+        backpackDraft = BackpackDraft(id, c.backpack)
+    }
+
+    /** Throws the draft away. */
+    fun onBackpackDismissed() { backpackDraft = null }
+
+    /** Saves the whole draft in one call; the dialog closes on Done/Unchanged, otherwise draft and dialog stay. */
+    fun onBackpackSaved() {
+        val draft = backpackDraft ?: return
+        if (draft.save { name, capacity, items -> manager.onBackpackChanged(draft.characterId, name, capacity, items) }) {
+            backpackDraft = null
+        }
+    }
     fun onCharacterAssigned(id: UUID, playerName: String = ""): AssignResult = manager.onCharacterAssigned(id, playerName)
     fun onCharacterUnassigned(id: UUID): UnassignResult = manager.onCharacterUnassigned(id)
     fun onPutInPlay(id: UUID): PutInPlayResult = manager.onPutInPlay(id)

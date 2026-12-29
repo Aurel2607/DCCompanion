@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.musictrainer.dccompanion.CharactersViewModel
 import com.musictrainer.dccompanion.MapViewModel
 import com.musictrainer.dccompanion.ResolutionViewModel
+import com.musictrainer.dccompanion.ui.characters.BackpackDialogHost
 import com.musictrainer.dccompanion.ui.characters.CharactersScreen
 import com.musictrainer.dccompanion.ui.chatons.ChatonsScreen
 import com.musictrainer.dccompanion.ui.components.Choice
@@ -52,4 +53,6 @@ fun Root(
             }
         }
     }
+    // One backpack dialog for the Partie and Chatons tabs; its draft lives in the ViewModel (survives a rotation).
+    BackpackDialogHost(charactersVm)
 }

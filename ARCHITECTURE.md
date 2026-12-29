@@ -24,6 +24,8 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 | `CharactersViewModel.kt` | Consommateur du gestionnaire ; vues dérivées : disponibles, attribués, en jeu, attribués hors jeu |
 | `Character.kt` | Modèle `Character` (le Chaton), invariants, états dérivés, génération de noms |
 | `Backpack.kt` | Valeur `Backpack` (nom, capacité, objets) et ses invariants ; normalisation de la saisie |
+| `BackpackDraft.kt` | Brouillon du sac en cours d'édition (nom, capacité, objets, objet saisi non ajouté, motif du dernier refus) ; porté par `CharactersViewModel` (`backpackDraft`) : il survit à une rotation de l'écran, sans passer par le `Bundle` d'état sauvegardé (aucune limite de taille induite) ; perdu si le processus est tué, comme les autres fenêtres |
+| `ui/characters/BackpackDialog.kt` | Fenêtre d'édition du sac, affichée une seule fois depuis `Root` pour les onglets Partie et Chatons ; un seul appel `onBackpackChanged` à l'enregistrement ; champ de capacité partagé avec la création |
 | `persistence/` | Contrat `ICharacterStore` (`Missing`, `Loaded`, `Failed` ; sauvegarde `Result<Unit>`), `JsonCharacterStore`, DTO versionné (`CharacterCollectionDto`, `validateConsistency`), `AtomicWrite.kt` ; `LegacyData.kt` : lecture seule des anciens fichiers et règles de migration |
 | `ui/Root.kt` | Navigation entre les quatre onglets, dans l'ordre Partie (défaut), Chatons, Carte, Tirage (onglet conservé par `rememberSaveable`) |
 | `ui/resolution/` | Onglet Tirage : écran, saisie des dés, pense-bête des règles |
@@ -148,6 +150,7 @@ Choix validés visuellement sur tablette. À respecter, ou à faire évoluer ici
 | Supprimer (Chaton disponible) | poubelle (`ic_action_delete`) | `Bad` | icône 28 dp, zone tactile 56 dp |
 | Attribuer (Chaton disponible) | maillon (`ic_action_link`, Lucide `link`) | `Brown` | icône 28 dp, zone tactile 56 dp |
 | Désattribuer (Chaton attribué ; désactivé et grisé s'il est en jeu) | maillon brisé (`ic_action_unlink`, Lucide `unlink`) | `Brown` | icône 28 dp, zone tactile 56 dp |
+| Sac à dos (tous les Chatons, tous les statuts ; **jamais dans l'en-tête**) | sac à dos (`ic_action_backpack`, Lucide `backpack`) | `Brown` | icône 28 dp, zone tactile 52 dp ; à l'extrémité droite de la ligne des compteurs de cœur et d'amitié : fiche Partie (après les deux compteurs) et fiche Chatons (après les Qualités, ou à droite des points si les Qualités passent dessous). Aucun indicateur d'occupation sur la carte. |
 | Retirer du jeu (onglet Partie) | cercle barré (`ic_action_remove_from_play`) | `Brown` | icône 28 dp, zone tactile 56 dp |
 | Hors-jeu | 💤 dans l'en-tête | — | 22 sp |
 
@@ -172,6 +175,7 @@ Tests JVM dans `app/src/test/...` (aucun test d'interface automatisé à ce jour
 | Désattribution (données conservées, refus en jeu, joueuse libérée, persistance) | `UnassignTest` |
 | Persistance (aller-retour, fichiers invalides préservés, échecs d'écriture, format v1 et v2) | `JsonCharacterStoreTest` |
 | Sac à dos (valeur, invariants, immuabilité ; mutation, résultats, conservation, migration v1 → v2 via le gestionnaire) | `BackpackTest`, `BackpackManagerTest` |
+| Brouillon du sac (objet saisi non ajouté, un seul appel, refus sans perte, brouillon conservé par le ViewModel, grand inventaire) | `BackpackDraftTest` |
 | Migration (règles, anciennes versions, conflits, fichiers réels temporaires) | `LegacyMigrationTest`, `MigrationLifecycleTest` (écriture initiale, échec, absence de retour aux anciens fichiers) |
 | Cycle de vie des sauvegardes | `SaveLifecycleTest` |
 

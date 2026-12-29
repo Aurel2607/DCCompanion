@@ -27,8 +27,8 @@
 ## En cours
 
 - **Sacs à dos des Chatons** (branche `feature/backpack`) : un sac par Chaton (nom, capacité entière strictement positive sans borne maximale, 5 par défaut, objets en texte libre), indépendant du statut. Incréments :
-  - **BP-1 — Modèle, mutation, persistance** : *réalisé, en attente de validation* (aucune interface). `Backpack`, `CharacterManager.onBackpackChanged`, nom et capacité à la création, format `chatons.json` v2 et migration depuis la v1 à la première sauvegarde suivant une modification. Détails : `ARCHITECTURE.md`.
-  - **BP-2 — Interface individuelle** : *prévu*. Icône de sac à dos sur les cartes des onglets Partie et Chatons (tous statuts) ; fenêtre flottante de consultation et modification du nom, de la capacité et des objets, avec indicateur d'occupation (dans la fenêtre seulement), validation et annulation ; un enregistrement sans changement ne signale pas d'erreur.
+  - **BP-1 — Modèle, mutation, persistance** : *validé fonctionnellement* (aucune interface). `Backpack`, `CharacterManager.onBackpackChanged`, nom et capacité à la création, format `chatons.json` v2 et migration depuis la v1 à la première sauvegarde suivant une modification. Détails : `ARCHITECTURE.md`.
+  - **BP-2 — Interface individuelle** : *validé fonctionnellement sur tablette*. Nom et capacité du contenant à la création (préremplis) ; icône de sac à dos sur toutes les cartes des onglets Partie et Chatons, sur la ligne des compteurs, à droite (pas dans l'en-tête) ; fenêtre d'édition : nom, capacité, indicateur d'occupation (dans la fenêtre seulement), liste défilante des objets (ajout, modification, suppression), un seul appel à l'enregistrement, refus affiché sans perdre le brouillon, Annuler abandonne le brouillon ; le brouillon et la fenêtre survivent à une rotation. Détails : `ARCHITECTURE.md`.
   - **BP-3 — Inventaire collectif** : *prévu*. Fenêtre en lecture seule, depuis l'onglet Partie : sacs des Chatons en jeu, par Chaton (nom), dans l'ordre de l'écran Partie, sacs vides indiqués.
   - Hors périmètre : quantités, poids, catalogue, catégories, transfert entre Chatons, historique.
 

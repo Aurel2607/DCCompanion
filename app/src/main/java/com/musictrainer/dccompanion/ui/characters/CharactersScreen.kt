@@ -78,7 +78,8 @@ fun CharactersScreen(vm: CharactersViewModel) {
                         onHeart = { vm.onHeartChanged(c.id, it) },
                         onFriendship = { vm.onFriendshipChanged(c.id, it) },
                         onEdit = { editing = c },
-                        onRemoveFromPlay = { removing = c }
+                        onRemoveFromPlay = { removing = c },
+                        onBackpack = { vm.onBackpackOpened(c.id) }
                     )
                 }
             }
@@ -118,7 +119,7 @@ fun CharactersScreen(vm: CharactersViewModel) {
             "Modifier le Chaton", onDismiss = { editing = null },
             initialName = target.name, initialStrong = target.strong,
             initialSmart = target.smart, initialCute = target.cute, initialPlayerName = target.playerName
-        ) { name, s, m, c, player ->
+        ) { name, s, m, c, player, _ ->
             val taken = player.isNotBlank() &&
                 vm.characters.any { it.id != target.id && it.playerName?.let(::playerKey) == playerKey(player) }
             if (taken) notice = "Modification refusée : une joueuse ne peut être associée qu'à un seul Chaton."

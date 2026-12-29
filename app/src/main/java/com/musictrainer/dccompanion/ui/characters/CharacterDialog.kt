@@ -27,6 +27,9 @@ import com.musictrainer.dccompanion.ui.theme.Brown
 import com.musictrainer.dccompanion.ui.theme.Card
 import com.musictrainer.dccompanion.ui.theme.Gold
 
+/** Name and capacity chosen for the backpack of a new Chaton (the capacity is a validated, strictly positive integer). */
+internal data class BackpackSettings(val name: String, val capacity: Int)
+
 @Composable
 internal fun CharacterDialog(
     title: String,
@@ -37,13 +40,17 @@ internal fun CharacterDialog(
     initialCute: Int = 3,
     /** Null hides the "Joueuse" field (library sheets have no player); otherwise it is shown with this initial value. */
     initialPlayerName: String? = null,
-    onConfirm: (name: String, strong: Int, smart: Int, cute: Int, playerName: String) -> Unit,
+    /** Null hides the backpack fields (only shown at creation, pre-filled with this value). */
+    initialBackpack: BackpackSettings? = null,
+    onConfirm: (name: String, strong: Int, smart: Int, cute: Int, playerName: String, backpack: BackpackSettings?) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var strong by remember { mutableIntStateOf(initialStrong) }
     var smart by remember { mutableIntStateOf(initialSmart) }
     var cute by remember { mutableIntStateOf(initialCute) }
     var playerName by remember { mutableStateOf(initialPlayerName.orEmpty()) }
+    var backpackName by remember { mutableStateOf(initialBackpack?.name.orEmpty()) }
+    var capacityText by remember { mutableStateOf(initialBackpack?.capacity?.toString().orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Card,
@@ -62,10 +69,20 @@ internal fun CharacterDialog(
                     )
                     StatValue(false, Gold, "$cute", "Amitié max $cute", Brown, 14.sp, 18.dp)
                 }
+                if (initialBackpack != null) {
+                    OutlinedTextField(backpackName, { backpackName = it }, label = { Text("Nom du contenant") }, singleLine = true)
+                    CapacityField(capacityText, { capacityText = it })
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim(), strong, smart, cute, playerName.trim()) }) { Text("OK") }
+            TextButton(
+                enabled = initialBackpack == null || isValidCapacityText(capacityText),
+                onClick = {
+                    val backpack = initialBackpack?.let { BackpackSettings(backpackName.trim(), capacityText.toInt()) }
+                    onConfirm(name.trim(), strong, smart, cute, playerName.trim(), backpack)
+                }
+            ) { Text("OK") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } }
     )
