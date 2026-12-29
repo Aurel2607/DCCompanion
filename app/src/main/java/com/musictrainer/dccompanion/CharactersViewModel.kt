@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.musictrainer.dccompanion.talents.TalentsDraft
 import java.util.UUID
 
 /** Initial loading state of the persisted collection. */
@@ -40,8 +41,46 @@ class CharactersViewModel(private val manager: CharacterManager) : ViewModel() {
         name: String, strong: Int, smart: Int, cute: Int,
         backpackName: String = "", backpackCapacity: Int = Backpack.DEFAULT_CAPACITY,
     ) = manager.onCharacterCreated(name, strong, smart, cute, backpackName, backpackCapacity)
+    fun onCharacterCreatedWithTalents(
+        name: String, strong: Int, smart: Int, cute: Int,
+        backpackName: String, backpackCapacity: Int, firstTalent: String, secondTalent: String,
+    ): CreateResult = manager.onCharacterCreatedWithTalents(
+        name, strong, smart, cute, backpackName, backpackCapacity, firstTalent, secondTalent
+    )
     fun onBackpackChanged(id: UUID, name: String, capacity: Int, items: List<String>): BackpackResult =
         manager.onBackpackChanged(id, name, capacity, items)
+
+    /** The talents window in progress (null = closed). Kept here so it survives a rotation; see [TalentsDraft]. */
+    var talentsDraft by mutableStateOf<TalentsDraft?>(null); private set
+
+    /** Opens the talents window of the Chaton; nothing happens if it no longer exists. */
+    fun onTalentsOpened(id: UUID) {
+        if (manager.characters.none { it.id == id }) return
+        talentsDraft = TalentsDraft(id)
+    }
+
+    fun onTalentsDismissed() { talentsDraft = null }
+
+    /** Sends the two chosen initial talents in one call, after the explicit confirmation. */
+    fun onInitialTalentsConfirmed() {
+        val d = talentsDraft ?: return
+        val first = d.first
+        val second = d.second
+        if (first == null || second == null) return
+        d.afterInitial(manager.onInitialTalentsAssigned(d.characterId, first, second))
+    }
+
+    fun onTalentAcquired(talentId: String) {
+        val d = talentsDraft ?: return
+        d.afterAcquired(manager.onTalentAcquired(d.characterId, talentId))
+    }
+
+    /** Removes the acquired talent whose removal was confirmed. */
+    fun onTalentRemovalConfirmed() {
+        val d = talentsDraft ?: return
+        val id = d.confirmingRemoval ?: return
+        d.afterRemoval(manager.onTalentRemoved(d.characterId, id))
+    }
 
     /** The backpack dialog in progress (null = closed). Kept here so it survives a rotation; see [BackpackDraft]. */
     var backpackDraft by mutableStateOf<BackpackDraft?>(null); private set

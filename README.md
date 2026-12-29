@@ -61,6 +61,7 @@ L'ensemble des Chatons, en deux sections :
 - **Attribués** : associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible ; **désattribution** (icône de maillon brisé à la place de la poubelle, avec confirmation) dès qu'ils ne sont plus en jeu : le Chaton redevient disponible avec toutes ses données, la joueuse est libérée, et une nouvelle attribution ne réinitialise rien ; pas de suppression d'un Chaton attribué (il faut le désattribuer d'abord) ;
 - chaque carte affiche les points de cœur et d'amitié sous la forme actuel/maximum (par exemple 7/10), en lecture seule : ce sont les données conservées, jamais réinitialisées ici ;
 - **sac à dos** : chaque Chaton, quel que soit son statut, a son sac (nom personnalisable, capacité modifiable — 5 par défaut — et objets en texte libre) ; nom et capacité se choisissent à la création, et l'icône de sac à dos (à droite de la ligne des points, sur les onglets Partie et Chatons) ouvre une fenêtre pour ajouter, modifier ou supprimer les objets ; le sac suit le Chaton à tous les changements de statut ;
+- **talents** : chaque Chaton a deux talents initiaux (attribués ensemble, puis ni modifiables ni supprimables) et autant de talents acquis que souhaité (ajout et retrait). L'icône en forme d'étoile, à côté du sac à dos (onglets Partie et Chatons), ouvre la fenêtre des talents du Chaton ; un point doré signale que les deux talents initiaux sont à renseigner. Les talents se choisissent dans le référentiel (voir « Talents ») et chacun a une icône d'information qui affiche sa description. À la création d'un Chaton, les deux talents initiaux sont à choisir ; si le référentiel est indisponible, le Chaton se crée explicitement sans talents (« Créer sans talents ») et ils restent à renseigner ensuite. Si le référentiel est indisponible ou ne connaît plus un talent, le Chaton garde ses talents : ils restent consultables (identifiant et raison affichés) et les talents acquis restent retirables ;
 - un Chaton nouvellement créé est disponible ; son attribution est une action distincte, puis sa mise en jeu se fait depuis l'onglet Partie ;
 - une joueuse ne peut être associée qu'à un seul Chaton.
 
@@ -75,7 +76,7 @@ Le référentiel des talents, en lecture seule : une liste défilante (plusieurs
 - si le référentiel ne peut pas être affiché, l'onglet dit pourquoi : dossier non configuré ou inaccessible, fichier introuvable, fichier inutilisable (format, version, identifiant en double, nom ambigu…), avec « Réessayer » et « Configurer le dossier » (la même fenêtre que l'icône dossier) ;
 - changer de dossier n'affiche jamais les talents de l'ancien ; le reste de l'application ne dépend pas du référentiel.
 
-L'acquisition de talents par les Chatons n'est pas encore disponible.
+Les talents de chaque Chaton se gèrent depuis ses cartes (voir « Chatons ») ; la vue des talents du groupe n'est pas encore disponible.
 
 ### 🗺️ Carte
 

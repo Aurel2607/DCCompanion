@@ -30,6 +30,7 @@ import com.musictrainer.dccompanion.ui.dataroot.DataRootButton
 import com.musictrainer.dccompanion.ui.dataroot.DataRootDialog
 import com.musictrainer.dccompanion.ui.map.MapScreen
 import com.musictrainer.dccompanion.ui.resolution.ResolutionScreen
+import com.musictrainer.dccompanion.ui.talents.TalentsDialogHost
 import com.musictrainer.dccompanion.ui.talents.TalentsScreen
 import com.musictrainer.dccompanion.ui.theme.Parchment
 
@@ -60,7 +61,7 @@ fun Root(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> CharactersScreen(charactersVm)
-                1 -> ChatonsScreen(charactersVm)
+                1 -> ChatonsScreen(charactersVm, talentsVm)
                 2 -> TalentsScreen(talentsVm) { dataRootOpen = true }
                 3 -> MapScreen(mapVm)
                 else -> ResolutionScreen(resolutionVm)
@@ -69,5 +70,7 @@ fun Root(
     }
     // One backpack dialog for the Partie and Chatons tabs; its draft lives in the ViewModel (survives a rotation).
     BackpackDialogHost(charactersVm)
+    // Same for the talents window; the data folder window opens above it and leaves its draft untouched.
+    TalentsDialogHost(charactersVm, talentsVm) { dataRootOpen = true }
     if (dataRootOpen) DataRootDialog(dataRootVm, onDismiss = { dataRootOpen = false })
 }

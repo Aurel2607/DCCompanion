@@ -49,6 +49,15 @@ enum class PutInPlayResult(val message: String?) {
     Unavailable("Mise en jeu impossible : les données des Chatons ne sont pas disponibles."),
 }
 
+/** Outcome of creating a Chaton together with its two initial talents. */
+sealed interface CreateResult {
+    data object Created : CreateResult
+    /** The creation itself is refused (invalid backpack capacity, collection not available). */
+    data object Invalid : CreateResult
+    /** The talents are refused: no Chaton was created. */
+    data class TalentsRefused(val result: TalentResult) : CreateResult
+}
+
 /** Outcome of changing a Chaton's backpack. [Unchanged] is not a refusal: the requested backpack equals the current one. */
 enum class BackpackResult(val message: String?) {
     Done(null),
@@ -173,6 +182,28 @@ class CharacterManager(
     fun onCharacterCreated(
         name: String, strong: Int, smart: Int, cute: Int,
         backpackName: String = "", backpackCapacity: Int = Backpack.DEFAULT_CAPACITY,
+    ): Boolean = create(name, strong, smart, cute, backpackName, backpackCapacity, CharacterTalents.EMPTY)
+
+    /**
+     * Same creation, with the two initial talents attributed in the same step: the attribution follows the rules and
+     * the catalog check of [onInitialTalentsAssigned] (shared, not copied). If they are refused NOTHING is created
+     * ([CreateResult.TalentsRefused]): the caller decides whether to offer a creation without talents.
+     */
+    fun onCharacterCreatedWithTalents(
+        name: String, strong: Int, smart: Int, cute: Int,
+        backpackName: String, backpackCapacity: Int, firstTalent: String, secondTalent: String,
+    ): CreateResult {
+        if (loadStatus != LoadStatus.Ready) return CreateResult.Invalid
+        val edit = CharacterTalents.EMPTY.withInitial(firstTalent, secondTalent)
+        if (edit is TalentEdit.Refused) return CreateResult.TalentsRefused(edit.result)
+        catalogRefusal(listOf(firstTalent, secondTalent))?.let { return CreateResult.TalentsRefused(it) }
+        val talents = (edit as TalentEdit.Changed).talents
+        return if (create(name, strong, smart, cute, backpackName, backpackCapacity, talents)) CreateResult.Created else CreateResult.Invalid
+    }
+
+    /** The only place where a Chaton is built and added. */
+    private fun create(
+        name: String, strong: Int, smart: Int, cute: Int, backpackName: String, backpackCapacity: Int, talents: CharacterTalents,
     ): Boolean = mutate {
         var id = newId()
         while (it.any { c -> c.id == id }) id = newId()
@@ -180,7 +211,7 @@ class CharacterManager(
             Character.create(
                 id, name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }, strong, smart, cute,
                 Backpack.normalized(backpackName, backpackCapacity)
-            )
+            ).withTalents(talents)
         )
     }
 
@@ -289,9 +320,14 @@ class CharacterManager(
         if (target is TalentTarget.Refused) return target.result
         val result = edit((target as TalentTarget.Found).character.talents)
         if (result is TalentEdit.Refused) return result.result
-        val catalog = talentCatalog.current() ?: return TalentResult.CatalogUnavailable
-        if (added.any { catalog[it] == null }) return TalentResult.UnknownTalent
+        catalogRefusal(added)?.let { return it }
         return applyTalentEdit(id, result)
+    }
+
+    /** Null when every identifier of [added] exists in the catalog now; otherwise why not (catalog read once). */
+    private fun catalogRefusal(added: List<String>): TalentResult? {
+        val catalog = talentCatalog.current() ?: return TalentResult.CatalogUnavailable
+        return if (added.any { catalog[it] == null }) TalentResult.UnknownTalent else null
     }
 
     private fun applyTalentEdit(id: UUID, edit: TalentEdit): TalentResult = when (edit) {

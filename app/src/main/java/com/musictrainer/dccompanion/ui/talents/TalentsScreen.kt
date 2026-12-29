@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.R
-import com.musictrainer.dccompanion.talents.RootUnavailableReason
+import com.musictrainer.dccompanion.talents.message
 import com.musictrainer.dccompanion.talents.TalentCatalogState
 import com.musictrainer.dccompanion.talents.TalentCatalogViewModel
 import com.musictrainer.dccompanion.talents.TalentDefinition
@@ -102,13 +102,7 @@ private fun Problem(state: TalentCatalogState, onRetry: () -> Unit, onOpenDataRo
             BigButton(CONFIGURE_LABEL, Modifier.fillMaxWidth(), onClick = onOpenDataRoot)
         }
         is TalentCatalogState.RootUnavailable -> Panel("Dossier de données inaccessible") {
-            Message(
-                when (state.reason) {
-                    RootUnavailableReason.PermissionLost -> "L'autorisation d'accès au dossier a été perdue."
-                    RootUnavailableReason.FolderUnavailable -> "Le dossier est introuvable (carte retirée ou dossier déplacé)."
-                    RootUnavailableReason.ConfigurationUnreadable -> "La configuration enregistrée du dossier est illisible."
-                }
-            )
+            Message(state.reason.message)
             Actions(onRetry, onOpenDataRoot)
         }
         TalentCatalogState.FileMissing -> Panel("Référentiel introuvable") {

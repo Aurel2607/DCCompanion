@@ -26,6 +26,7 @@ import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.R
 import com.musictrainer.dccompanion.ui.components.CardAction
 import com.musictrainer.dccompanion.ui.components.BackpackButton
+import com.musictrainer.dccompanion.ui.components.TalentsButton
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.IndicatorFontSize
@@ -48,7 +49,7 @@ private val CountersTopGap = 12.dp
 @Composable
 internal fun CharacterCard(
     c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onRemoveFromPlay: () -> Unit,
-    onBackpack: () -> Unit,
+    onBackpack: () -> Unit, onTalents: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
@@ -91,7 +92,9 @@ internal fun CharacterCard(
             Counter(false, "Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {
                 onFriendship(it)
             }
-            BackpackButton(c.backpack, c.name, onBackpack) // à l'extrémité droite de la ligne des compteurs
+            // À l'extrémité droite de la ligne des compteurs : talents, puis sac à dos.
+            TalentsButton(c, onTalents)
+            BackpackButton(c.backpack, c.name, onBackpack)
         }
     }
 }

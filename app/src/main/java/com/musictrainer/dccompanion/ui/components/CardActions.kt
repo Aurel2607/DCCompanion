@@ -1,6 +1,10 @@
 package com.musictrainer.dccompanion.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -14,9 +18,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.musictrainer.dccompanion.Backpack
+import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.R
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
+import com.musictrainer.dccompanion.ui.theme.Card
+import com.musictrainer.dccompanion.ui.theme.Gold
 
 /** Zone tactile confortable (tablette) ; icône de 28 dp. */
 private val ActionTouchSize = 56.dp
@@ -56,6 +63,28 @@ internal fun BackpackButton(backpack: Backpack, chatonName: String, onClick: () 
 }
 
 private val BackpackTouchSize = 52.dp
+
+/**
+ * Accès aux talents d'un Chaton, à côté du sac à dos (même zone tactile). Un point doré signale que les deux talents
+ * initiaux restent à renseigner ; le libellé lu par TalkBack porte la même information.
+ */
+@Composable
+internal fun TalentsButton(c: Character, onClick: () -> Unit) {
+    val toFill = !c.talents.hasInitialTalents
+    IconButton(onClick = onClick, modifier = Modifier.size(BackpackTouchSize)) {
+        Box(Modifier.size(34.dp)) {
+            Image(
+                painterResource(R.drawable.ic_action_talents),
+                contentDescription = if (toFill) "Talents de ${c.name} : talents initiaux à renseigner" else "Talents de ${c.name}",
+                colorFilter = ColorFilter.tint(Brown),
+                modifier = Modifier.size(ActionIconSize).align(Alignment.Center)
+            )
+            if (toFill) {
+                Box(Modifier.size(13.dp).align(Alignment.TopEnd).background(Gold, CircleShape).border(2.dp, Card, CircleShape))
+            }
+        }
+    }
+}
 
 /** Ouvre l'inventaire collectif (lecture seule) depuis l'onglet Partie ; même icône et même zone tactile que le sac individuel. */
 @Composable
