@@ -22,7 +22,7 @@ Une session de développement (humaine ou IA) devrait lire ces quatre documents 
 
 ## Fonctionnalités actuelles
 
-L'application compte quatre onglets, dans cet ordre : **Partie** (affiché au démarrage), **Chatons**, **Carte** et **Tirage**.
+L'application compte cinq onglets, dans cet ordre : **Partie** (affiché au démarrage), **Chatons**, **Talents**, **Carte** et **Tirage**.
 
 Vocabulaire métier : un *Chaton disponible* n'a pas de joueuse ; un *Chaton attribué* est durablement associé à sa joueuse (une joueuse, un seul Chaton, et réciproquement) ; un *Chaton en jeu* est un Chaton attribué participant à la partie en cours. Il n'existe pas de registre indépendant des joueuses : le Chaton est l'entité centrale. Ces états sont dérivés de l'information portée par le Chaton (voir [`ARCHITECTURE.md`](ARCHITECTURE.md)).
 
@@ -66,6 +66,17 @@ L'ensemble des Chatons, en deux sections :
 
 Les données existantes (personnages en jeu et fiches des versions précédentes) sont migrées automatiquement au premier lancement, sans perte (voir [`ARCHITECTURE.md`](ARCHITECTURE.md)). Les règles détaillées de ces garanties y sont aussi décrites.
 
+### ✨ Talents
+
+Le référentiel des talents, en lecture seule : une liste défilante (plusieurs colonnes sur tablette) avec le nom et la description de chaque talent, dans l'ordre du fichier.
+
+- le référentiel est lu dans `referentiels/talents.json`, à l'intérieur du dossier de données (voir « Dossier de données ») ; il n'est ni fourni avec l'application ni copié sur l'appareil par elle ;
+- une icône d'actualisation, toujours disponible, revérifie le dossier et relit le fichier ;
+- si le référentiel ne peut pas être affiché, l'onglet dit pourquoi : dossier non configuré ou inaccessible, fichier introuvable, fichier inutilisable (format, version, identifiant en double, nom ambigu…), avec « Réessayer » et « Configurer le dossier » (la même fenêtre que l'icône dossier) ;
+- changer de dossier n'affiche jamais les talents de l'ancien ; le reste de l'application ne dépend pas du référentiel.
+
+L'acquisition de talents par les Chatons n'est pas encore disponible.
+
 ### 🗺️ Carte
 
 Un visualiseur de carte, utilisable hors connexion :
@@ -78,7 +89,7 @@ L'image reste dans son emplacement d'origine : elle n'est ni copiée ni fournie 
 
 ### 📁 Dossier de données
 
-Une icône de dossier, à droite des onglets, ouvre la configuration du **dossier de données externe** de l'appareil (par exemple `Documents/DCCompanion` sur la carte SD), où seront lus les référentiels de jeu (le premier : `referentiels/talents.json`, pas encore lu) :
+Une icône de dossier, à droite des onglets, ouvre la configuration du **dossier de données externe** de l'appareil (par exemple `Documents/DCCompanion` sur la carte SD), où seront lus les référentiels de jeu (le premier : `referentiels/talents.json`, lu par l'onglet Talents) :
 
 - choix ou changement du dossier avec le sélecteur de dossiers Android ; l'accès est en **lecture seule**, conservé au redémarrage ;
 - trois états : non configuré, accessible, inaccessible (autorisation perdue, carte retirée, dossier déplacé) ; un point rouge sur l'icône signale un dossier à vérifier ; « Réessayer » revérifie l'accès ;

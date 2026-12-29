@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The single owner of the external data folder configuration: current [state], configuration, access check, folder
@@ -46,6 +47,25 @@ class DataRootManager(
     var lastOutcome by mutableStateOf<DataRootOutcome?>(null); private set
 
     private val mutex = Mutex()
+    private val observers = CopyOnWriteArrayList<(DataRootState) -> Unit>()
+
+    /**
+     * Lets a consumer of the folder (the talents catalog) react to every state this manager computes, in the order they
+     * are computed. [observer] is called immediately with the current state (so the first computation is never missed),
+     * then after each check; the same state can come again, it is up to the observer to ignore it. It runs on the
+     * caller's context of [refresh]/[select]: it must be quick and must not block.
+     */
+    fun observe(observer: (DataRootState) -> Unit) {
+        observers += observer
+        notify(observer, state)
+    }
+
+    private fun notify(observer: (DataRootState) -> Unit, state: DataRootState) {
+        try {
+            observer(state)
+        } catch (e: Exception) { // a faulty observer never breaks the folder configuration
+        }
+    }
 
     /** Checks the configuration and the access again. Also the "Réessayer" of an unavailable folder. */
     fun onRefresh() { scope.launch { refresh() } }
@@ -81,6 +101,7 @@ class DataRootManager(
     private fun apply(snapshot: Snapshot) {
         state = snapshot.state
         isStorageUncertain = snapshot.uncertain
+        observers.forEach { notify(it, snapshot.state) }
     }
 
     private fun check(): Snapshot {

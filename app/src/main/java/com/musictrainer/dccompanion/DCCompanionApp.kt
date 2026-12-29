@@ -5,6 +5,8 @@ import android.util.Log
 import com.musictrainer.dccompanion.dataroot.DataRootManager
 import com.musictrainer.dccompanion.dataroot.PrefsDataRootStore
 import com.musictrainer.dccompanion.dataroot.SafDataRootAccess
+import com.musictrainer.dccompanion.dataroot.SafRootFileReader
+import com.musictrainer.dccompanion.talents.TalentCatalogManager
 import com.musictrainer.dccompanion.persistence.IMapStore
 import com.musictrainer.dccompanion.persistence.JsonCharacterStore
 import com.musictrainer.dccompanion.persistence.JsonLegacyDataSource
@@ -31,6 +33,14 @@ class DCCompanionApp : Application() {
             PrefsDataRootStore(getSharedPreferences("dataroot", MODE_PRIVATE)) { Log.w("DCCompanion", it) },
             SafDataRootAccess(contentResolver, "Stockage interne"), appScope
         ).also { it.onRefresh() }
+    }
+
+    /**
+     * The talents reference read from `referentiels/talents.json` under the data folder (read-only, never required): it
+     * follows [dataRoot] and reads on its own dispatcher.
+     */
+    val talentCatalog: TalentCatalogManager by lazy {
+        TalentCatalogManager(dataRoot, SafRootFileReader(contentResolver), appScope)
     }
 
     /** chatons.json is the source of truth; the former files are read only once, by the migration, and never modified. */

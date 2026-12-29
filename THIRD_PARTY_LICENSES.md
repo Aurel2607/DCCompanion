@@ -8,6 +8,8 @@ Pictogramme du sac à dos : Lucide `backpack`, converti en VectorDrawable (`app/
 
 Pictogramme du dossier de données : Lucide `folder`, converti en VectorDrawable (`app/src/main/res/drawable/ic_action_folder.xml`), même licence ISC.
 
+Pictogramme d'actualisation : Lucide `refresh-cw`, converti en VectorDrawable (`app/src/main/res/drawable/ic_action_refresh.xml`), même licence ISC.
+
 ## Lucide
 
 ```text

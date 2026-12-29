@@ -11,10 +11,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Identity of a fictitious tree URI: what follows "/tree/" (the real access compares provider and tree id). */
-private fun idOf(uri: String) = uri.substringAfter("/tree/")
+internal fun idOf(uri: String) = uri.substringAfter("/tree/")
 
 /** Every call that matters, in order, shared by the store and the access: "take:A", "save:B", "release:A"... */
-private class FakeAccess(private val log: MutableList<String>) : IDataRootAccess {
+internal class FakeAccess(private val log: MutableList<String>) : IDataRootAccess {
     val permissions = mutableSetOf<String>()       // ids with a persisted read permission
     val folders = mutableMapOf<String, String>()   // ids of existing folders -> display name
     val refused = mutableSetOf<String>()           // ids the system refuses to grant
@@ -47,7 +47,7 @@ private class FakeAccess(private val log: MutableList<String>) : IDataRootAccess
     override fun isSameDirectory(firstUri: String, secondUri: String) = idOf(firstUri) == idOf(secondUri)
 }
 
-private class FakeStore(private val log: MutableList<String>) : IDataRootStore {
+internal class FakeStore(private val log: MutableList<String>) : IDataRootStore {
     var stored: StoredDataRoot? = null
     var unreadable = false
     var uncertain = false
@@ -327,6 +327,34 @@ class DataRootManagerTest {
         assertTrue(idOf(a) in access.permissions)
         assertTrue(log.none { it.startsWith("release") || it.startsWith("save") })
         assertEquals(InaccessibleReason.FolderUnavailable, (manager.state as DataRootState.Inaccessible).reason)
+    }
+
+    // --- observers (used by the talents catalog) ---
+
+    @Test
+    fun anObserverGetsTheCurrentStateAtOnce_thenEveryComputedState() {
+        val seen = mutableListOf<DataRootState>()
+        manager.observe { seen += it }
+        assertEquals(listOf<DataRootState>(DataRootState.Loading), seen)
+
+        configured(a)
+        refresh()
+        assertTrue(seen.last() is DataRootState.Accessible)
+
+        folder(b, granted = false)
+        select(b)
+        assertEquals(b, (seen.last() as DataRootState.Accessible).directoryUri)
+    }
+
+    @Test
+    fun everyObserverIsToldOfEachState_andAFaultyOneBreaksNothing() {
+        val seen = mutableListOf<DataRootState>()
+        manager.observe { throw IllegalStateException("faulty observer") }
+        manager.observe { seen += it }
+        configured(a)
+        refresh()
+        assertTrue(manager.state is DataRootState.Accessible)
+        assertEquals(2, seen.size) // the replay, then the check
     }
 
     // --- messages ---
