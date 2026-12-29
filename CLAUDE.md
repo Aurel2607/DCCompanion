@@ -16,7 +16,7 @@ Dès qu'une évolution impacte `README.md`, `ARCHITECTURE.md` ou `ROADMAP.md`, l
 
 - Une branche `feature/…` par fonctionnalité, créée depuis un `main` synchronisé avec `origin/main`.
 - Aucun commit avant la validation fonctionnelle du propriétaire du projet.
-- Les branches de travail `feature/…` sont poussées vers `origin` à titre de sauvegarde distante, une fois leurs commits validés, puis régulièrement ; avant toute fusion dans `main`, la branche est d'abord poussée. Seuls les commits validés sont poussés.
+- Les branches de travail `feature/…` sont poussées vers `origin` à titre de sauvegarde distante, une fois leurs commits validés, puis régulièrement ; avant toute fusion dans `main`, la branche est d'abord poussée. Cette règle s'applique même si la demande de clôture ne cite que `main` : la branche de travail est poussée en premier, puis fusionnée, et la branche locale n'est supprimée qu'après ces deux étapes (la branche distante est conservée). Seuls les commits validés sont poussés.
 - Ne pas fusionner dans `main`, ni pousser `main`, sans demande explicite.
 - Dépôt de données privé `DCCompanionData` : dépôt frère, cloné à côté de ce dépôt. Jamais de sous-module Git, de chemin absolu ni de dépendance du code applicatif vers lui ; son contenu n'est pas modifié sans demande explicite.
 - Les fichiers locaux `.idea/` ne font pas partie des commits.
