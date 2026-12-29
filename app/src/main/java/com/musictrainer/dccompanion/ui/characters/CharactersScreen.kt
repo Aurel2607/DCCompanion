@@ -28,7 +28,10 @@ import com.musictrainer.dccompanion.LoadStatus
 import com.musictrainer.dccompanion.playerKey
 import com.musictrainer.dccompanion.ui.components.Banner
 import com.musictrainer.dccompanion.ui.components.BigButton
+import com.musictrainer.dccompanion.talents.TalentCatalogViewModel
 import com.musictrainer.dccompanion.ui.components.GroupBackpackButton
+import com.musictrainer.dccompanion.ui.components.GroupTalentsButton
+import com.musictrainer.dccompanion.ui.talents.PartyTalentsDialog
 import com.musictrainer.dccompanion.ui.components.LoadProblem
 import com.musictrainer.dccompanion.ui.theme.Bad
 import com.musictrainer.dccompanion.ui.theme.Brown
@@ -38,7 +41,7 @@ import com.musictrainer.dccompanion.ui.theme.Brown
  * (it stays assigned, with its points); it can be put back in play later from the picker.
  */
 @Composable
-fun CharactersScreen(vm: CharactersViewModel) {
+fun CharactersScreen(vm: CharactersViewModel, talentsVm: TalentCatalogViewModel) {
     var notice by remember { mutableStateOf<String?>(null) }
     val characters = vm.inPlay
     var editing by remember { mutableStateOf<Character?>(null) }
@@ -46,6 +49,7 @@ fun CharactersScreen(vm: CharactersViewModel) {
     var removing by remember { mutableStateOf<Character?>(null) }
     // Seul l'état d'ouverture est conservé à la rotation : la vue est en lecture seule, il n'y a aucune saisie à protéger.
     var groupBackpacks by rememberSaveable { mutableStateOf(false) }
+    var groupTalents by rememberSaveable { mutableStateOf(false) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
@@ -65,6 +69,7 @@ fun CharactersScreen(vm: CharactersViewModel) {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BigButton("+ Mettre un Chaton en jeu", Modifier.weight(1f)) { picking = true }
+                GroupTalentsButton { groupTalents = true }
                 GroupBackpackButton { groupBackpacks = true }
             }
             if (characters.isEmpty()) {
@@ -124,6 +129,8 @@ fun CharactersScreen(vm: CharactersViewModel) {
         )
     }
     if (groupBackpacks) PartyBackpacksDialog(characters, onDismiss = { groupBackpacks = false })
+    // Same Chatons, same order as the backpacks; the reference is read live from its own state.
+    if (groupTalents) PartyTalentsDialog(characters, talentsVm.state, onDismiss = { groupTalents = false })
     editing?.let { target ->
         CharacterDialog(
             "Modifier le Chaton", onDismiss = { editing = null },

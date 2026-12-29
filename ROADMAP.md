@@ -45,7 +45,10 @@
   - **Vérifié sur cible** : parcours nominal de la fenêtre des talents et de la création avec talents (attribution des initiaux après confirmation, acquisition, retrait, information). **Migration réelle de `chatons.json` v2 → v3 vérifiée** après la première modification, par comparaison UUID par UUID avec la sauvegarde v2 faite avant le déploiement : version 3 ; les 7 Chatons d'origine sont conservés à l'identique (champs et sacs à dos, objets compris) avec des talents vides ; seule différence, le Chaton de test créé pendant la recette (avec ses deux talents initiaux). La sauvegarde reste hors dépôt ; aucune restauration n'a eu lieu.
   - **Couvert uniquement par les tests JVM, non confirmé sur cible** : scénarios dégradés — référentiel indisponible pendant l'utilisation de la fenêtre (consultation et retrait seuls, actions désactivées), création en mode dégradé (« Créer sans talents »), référentiel disparu entre le choix et la validation, identifiant sans définition (raisons d'indisponibilité), refus d'attribution (talent inconnu ou déjà détenu), ouverture de la configuration du dossier depuis la fenêtre avec conservation du brouillon. La conservation des brouillons et du formulaire à la rotation n'a pas non plus été confirmée séparément. L'interface elle-même n'a pas de tests automatisés.
   - Hors périmètre, à arbitrer ensuite : import des talents des Chatons réels (données du dépôt privé).
-- **TAL-3** (prévu) : vue synthétique des talents du groupe.
+- **TAL-3 — Vue rapide des talents du groupe** : *réalisé, recette fonctionnelle nominale validée sur tablette*. Bouton « Talents du groupe » dans l'onglet Partie, à côté de l'inventaire ; fenêtre en lecture seule des Chatons en jeu (même périmètre et même ordre que les sacs), talents initiaux puis acquis, icône d'information par talent (description résolue dans le référentiel courant), indication des talents initiaux à renseigner, identifiants sans définition affichés avec leur raison. Aucun changement de modèle ni de format. Détails : `ARCHITECTURE.md`.
+  - **Vérifié sur cible** : parcours nominal (bouton, fenêtre, lignes de talents, descriptions). Les talents initiaux des cinq Chatons prédéfinis ont été renseignés depuis l'application ; la sauvegarde de `chatons.json` faite ensuite (dépôt de données privé) est valide en version 3, avec les talents initiaux présents et les sacs à dos des Chatons d'origine identiques à ceux de la version 2.
+  - **Couvert uniquement par les tests JVM, non confirmé sur cible** : logique (périmètre, ordre, lignes, indicateurs, valeurs dérivées) et scénarios dégradés — référentiel indisponible, identifiant sans définition, aucun Chaton en jeu, rotation avec la fenêtre ou la description ouverte. L'interface n'a pas de tests automatisés.
+  - **Constat de recette à traiter** : voir la refonte ergonomique dans « Prévu : autres pistes identifiées » (visibilité des boutons du groupe).
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -126,6 +129,7 @@ Sans ordre de priorité arrêté :
 - enrichir progressivement les fiches de personnage ;
 - notes et aides à la préparation des parties ;
 - améliorer la gestion du cycle de vie et ajouter des tests d'interface (aucun test d'interface automatisé aujourd'hui) ;
+- **refonte ergonomique de l'interface** (UI) : traiter notamment le manque de visibilité des boutons « Talents du groupe » et « Inventaire du groupe » (« Sacs à dos du groupe ») de l'onglet Partie, deux icônes seules à côté de « + Mettre un Chaton en jeu » (constat de la recette de TAL-3) ; à examiner avec l'ensemble des icônes d'action des cartes ;
 - consolider l'architecture et la documentation au rythme des besoins ;
 - remplacer les pictogrammes `ic_stat_*` et `ic_action_*` par les SVG d'origine de Material Icons (ou autre jeu) avec mentions de licence, comme pour les Qualités.
 

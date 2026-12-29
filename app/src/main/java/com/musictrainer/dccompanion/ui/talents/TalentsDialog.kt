@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +33,7 @@ import com.musictrainer.dccompanion.talents.TalentDefinition
 import com.musictrainer.dccompanion.talents.TalentLine
 import com.musictrainer.dccompanion.talents.TalentsDraft
 import com.musictrainer.dccompanion.talents.TalentsView
+import com.musictrainer.dccompanion.talents.label
 import com.musictrainer.dccompanion.talents.resolveTalentLines
 import com.musictrainer.dccompanion.talents.selectableTalents
 import com.musictrainer.dccompanion.talents.unavailableMessage
@@ -96,7 +96,7 @@ private fun TalentsDialog(vm: CharactersViewModel, draft: TalentsDraft, c: Chara
         }
     )
 
-    draft.infoId?.let { id -> InfoDialog(resolveTalentLines(listOf(id), catalog).single(), draft::hideInfo) }
+    draft.infoId?.let { id -> TalentInfoDialog(id, catalog, draft::hideInfo) }
     if (draft.confirmingInitial) {
         val names = listOf(draft.first, draft.second).map { id -> id?.let { catalog?.get(it)?.name ?: it }.orEmpty() }
         AlertDialog(
@@ -193,7 +193,7 @@ private fun MainView(
             TalentRow(line, onInfo = { draft.showInfo(line.id) }) {
                 IconButton(onClick = { draft.askRemoval(line.id) }, modifier = Modifier.size(48.dp)) {
                     Image(
-                        painterResource(R.drawable.ic_action_delete), "Retirer le talent ${label(line)}",
+                        painterResource(R.drawable.ic_action_delete), "Retirer le talent ${line.label}",
                         colorFilter = ColorFilter.tint(Bad), modifier = Modifier.size(26.dp)
                     )
                 }
@@ -211,48 +211,12 @@ private fun SectionTitle(text: String) {
     Text(text, color = Brown, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
 }
 
-private fun label(line: TalentLine) = when (line) {
-    is TalentLine.Defined -> line.definition.name
-    is TalentLine.Unresolved -> line.id
-}
-
-/** One held talent: its name, or its bare identifier and why it has no definition; an information icon; optional action. */
+/** One held talent: its label, an information icon (shared with the group window) and an optional action. */
 @Composable
 private fun TalentRow(line: TalentLine, onInfo: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            when (line) {
-                is TalentLine.Defined -> Text(line.definition.name, color = Brown, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                is TalentLine.Unresolved -> {
-                    Text("Identifiant : ${line.id}", color = Ink, fontSize = 17.sp, fontFamily = FontFamily.Monospace)
-                    Text(line.reason.message, color = Bad, fontSize = 14.sp)
-                }
-            }
-        }
-        IconButton(onClick = onInfo, modifier = Modifier.size(48.dp)) {
-            Image(
-                painterResource(R.drawable.ic_action_info), "Description du talent ${label(line)}",
-                colorFilter = ColorFilter.tint(Brown), modifier = Modifier.size(26.dp)
-            )
-        }
+        TalentLabel(line, Modifier.weight(1f))
+        TalentInfoButton(line, onInfo)
         trailing()
     }
-}
-
-@Composable
-private fun InfoDialog(line: TalentLine, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Card,
-        text = {
-            when (line) {
-                is TalentLine.Defined -> TalentDescription(line.definition)
-                is TalentLine.Unresolved -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Identifiant : ${line.id}", color = Brown, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
-                    Text(line.reason.message, color = Ink, fontSize = 17.sp)
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } }
-    )
 }

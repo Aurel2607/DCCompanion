@@ -17,6 +17,13 @@ sealed interface TalentLine {
     data class Unresolved(override val id: String, val reason: UnresolvedReason) : TalentLine
 }
 
+/** What the talent is called on screen: its name, or its identifier when it has no definition. */
+val TalentLine.label: String
+    get() = when (this) {
+        is TalentLine.Defined -> definition.name
+        is TalentLine.Unresolved -> id
+    }
+
 /** Resolves [ids] against [catalog] (null = unavailable), keeping their order. Never drops an identifier. */
 fun resolveTalentLines(ids: List<String>, catalog: TalentCatalog?): List<TalentLine> = ids.map { id ->
     when {

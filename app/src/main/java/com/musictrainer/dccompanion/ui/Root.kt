@@ -60,7 +60,7 @@ fun Root(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                0 -> CharactersScreen(charactersVm)
+                0 -> CharactersScreen(charactersVm, talentsVm)
                 1 -> ChatonsScreen(charactersVm, talentsVm)
                 2 -> TalentsScreen(talentsVm) { dataRootOpen = true }
                 3 -> MapScreen(mapVm)

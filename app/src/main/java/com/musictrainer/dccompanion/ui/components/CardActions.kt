@@ -92,6 +92,12 @@ internal fun GroupBackpackButton(onClick: () -> Unit) {
     ActionIconButton(R.drawable.ic_action_backpack, "Inventaire du groupe", Brown, true, onClick, BackpackTouchSize)
 }
 
+/** Ouvre la vue des talents du groupe (lecture seule) à côté de l'inventaire du groupe ; même icône que les talents individuels. */
+@Composable
+internal fun GroupTalentsButton(onClick: () -> Unit) {
+    ActionIconButton(R.drawable.ic_action_talents, "Talents du groupe", Brown, true, onClick, BackpackTouchSize)
+}
+
 @Composable
 private fun ActionIconButton(
     res: Int, description: String, tint: Color, enabled: Boolean, onClick: () -> Unit, touchSize: Dp = ActionTouchSize

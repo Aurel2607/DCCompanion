@@ -49,6 +49,7 @@ Un tableau de bord pour animer la partie : seuls les **Chatons en jeu** y figure
 - nom de la joueuse affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) ; modifiable (il doit rester unique) ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
+- **talents du groupe** : l'icône en forme d'étoile, à côté de celle de l'inventaire, ouvre en lecture seule les talents de tous les Chatons en jeu (mêmes Chatons et même ordre que l'inventaire) : un titre par Chaton, une ligne par talent (initiaux puis acquis), chacune avec une icône d'information qui affiche la description ; « Talents initiaux à renseigner » signale un Chaton dont les deux talents initiaux restent à attribuer ; un talent dont la définition est indisponible apparaît avec son identifiant. Aucune gestion depuis cette fenêtre (elle se fait depuis les cartes, voir « Chatons ») ;
 - **inventaire du groupe** : l'icône de sac à dos à côté de « Mettre un Chaton en jeu » ouvre, en lecture seule, les sacs de tous les Chatons en jeu (nom du Chaton et du contenant, objets, ou « Sac vide ») ;
 - indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
 - sauvegarde automatique sur l'appareil et restauration au lancement suivant.
@@ -76,7 +77,7 @@ Le référentiel des talents, en lecture seule : une liste défilante (plusieurs
 - si le référentiel ne peut pas être affiché, l'onglet dit pourquoi : dossier non configuré ou inaccessible, fichier introuvable, fichier inutilisable (format, version, identifiant en double, nom ambigu…), avec « Réessayer » et « Configurer le dossier » (la même fenêtre que l'icône dossier) ;
 - changer de dossier n'affiche jamais les talents de l'ancien ; le reste de l'application ne dépend pas du référentiel.
 
-Les talents de chaque Chaton se gèrent depuis ses cartes (voir « Chatons ») ; la vue des talents du groupe n'est pas encore disponible.
+Les talents de chaque Chaton se gèrent depuis ses cartes (voir « Chatons ») ; la vue des talents du groupe est dans l'onglet Partie.
 
 ### 🗺️ Carte
 
