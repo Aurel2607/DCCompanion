@@ -18,10 +18,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.R
 import com.musictrainer.dccompanion.ui.theme.Mauve
 import com.musictrainer.dccompanion.ui.theme.MutedBlue
 import com.musictrainer.dccompanion.ui.theme.Terracotta
+
+/** Dimensions de référence des indicateurs (valeurs et pictogrammes), communes aux onglets Partie et Chatons. */
+internal val IndicatorFontSize = 24.sp
+internal val IndicatorIconSize = 28.dp
 
 /** Icône graphique teintée. Décorative : le libellé est porté par le parent. */
 @Composable
