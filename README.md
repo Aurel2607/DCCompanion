@@ -76,6 +76,16 @@ Un visualiseur de carte, utilisable hors connexion :
 
 L'image reste dans son emplacement d'origine : elle n'est ni copiée ni fournie avec l'application.
 
+### 📁 Dossier de données
+
+Une icône de dossier, à droite des onglets, ouvre la configuration du **dossier de données externe** de l'appareil (par exemple `Documents/DCCompanion` sur la carte SD), où seront lus les référentiels de jeu (le premier : `referentiels/talents.json`, pas encore lu) :
+
+- choix ou changement du dossier avec le sélecteur de dossiers Android ; l'accès est en **lecture seule**, conservé au redémarrage ;
+- trois états : non configuré, accessible, inaccessible (autorisation perdue, carte retirée, dossier déplacé) ; un point rouge sur l'icône signale un dossier à vérifier ; « Réessayer » revérifie l'accès ;
+- choisir de nouveau le même dossier rétablit une autorisation perdue ;
+- annulation ou échec d'un changement : la configuration précédente est conservée ;
+- aucun onglet n'est bloqué par l'indisponibilité du dossier : l'application fonctionne sans.
+
 ### Limites actuelles
 
 Le tirage en cours et l'onglet sélectionné ne sont pas persistés : une fermeture complète de l'application les réinitialise. Voir [`ROADMAP.md`](ROADMAP.md) pour la suite.
@@ -97,7 +107,7 @@ Le tirage en cours et l'onglet sélectionné ne sont pas persistés : une fermet
 
 ### Contenus protégés
 
-Le matériel de jeu reste la propriété de ses ayants droit. Les contenus qui en sont issus servent uniquement à un usage privé et familial, et ne doivent apparaître nulle part dans ce dépôt : ni dans le code, ni dans les ressources, ni dans les fixtures de test (qui utilisent des données fictives). Le moteur ne dépend d'aucun contenu de jeu embarqué. Le déploiement des données sur la tablette reste à concevoir (voir [`ROADMAP.md`](ROADMAP.md)).
+Le matériel de jeu reste la propriété de ses ayants droit. Les contenus qui en sont issus servent uniquement à un usage privé et familial, et ne doivent apparaître nulle part dans ce dépôt : ni dans le code, ni dans les ressources, ni dans les fixtures de test (qui utilisent des données fictives). Le moteur ne dépend d'aucun contenu de jeu embarqué. L'accès au dossier de données externe est configurable (voir « Dossier de données ») ; le déploiement des données et leur lecture restent à concevoir (voir [`ROADMAP.md`](ROADMAP.md)).
 
 ## Environnement technique
 

@@ -6,6 +6,8 @@ Pictogrammes d'attribution et de désattribution : Lucide `link` et `unlink`, co
 
 Pictogramme du sac à dos : Lucide `backpack`, converti en VectorDrawable (`app/src/main/res/drawable/ic_action_backpack.xml`), même licence ISC.
 
+Pictogramme du dossier de données : Lucide `folder`, converti en VectorDrawable (`app/src/main/res/drawable/ic_action_folder.xml`), même licence ISC.
+
 ## Lucide
 
 ```text

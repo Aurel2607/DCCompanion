@@ -1,6 +1,10 @@
 package com.musictrainer.dccompanion
 
 import android.app.Application
+import android.util.Log
+import com.musictrainer.dccompanion.dataroot.DataRootManager
+import com.musictrainer.dccompanion.dataroot.PrefsDataRootStore
+import com.musictrainer.dccompanion.dataroot.SafDataRootAccess
 import com.musictrainer.dccompanion.persistence.IMapStore
 import com.musictrainer.dccompanion.persistence.JsonCharacterStore
 import com.musictrainer.dccompanion.persistence.JsonLegacyDataSource
@@ -17,6 +21,17 @@ import kotlinx.coroutines.SupervisorJob
 class DCCompanionApp : Application() {
     val mapStore: IMapStore by lazy { PrefsMapStore(this) }
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /**
+     * The external data folder (read-only SAF access): independent of the Chatons, so its absence blocks nothing. The
+     * first check starts as soon as it is created; it never throws.
+     */
+    val dataRoot: DataRootManager by lazy {
+        DataRootManager(
+            PrefsDataRootStore(getSharedPreferences("dataroot", MODE_PRIVATE)) { Log.w("DCCompanion", it) },
+            SafDataRootAccess(contentResolver, "Stockage interne"), appScope
+        ).also { it.onRefresh() }
+    }
 
     /** chatons.json is the source of truth; the former files are read only once, by the migration, and never modified. */
     val characters: CharacterManager by lazy {

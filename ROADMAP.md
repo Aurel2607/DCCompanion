@@ -32,7 +32,11 @@
 
 ## En cours
 
-Aucun chantier en cours.
+**Gestion des talents** (branche `feature/talents`). Règles retenues : deux talents initiaux par Chaton (y compris créé manuellement), identifiants des talents initiaux et acquis stockés séparément, identifiants inconnus du référentiel conservés, aucun plafond, ni gestion de l'expérience ni lien avec le tirage. Incréments :
+
+- **TAL-1A — Configuration du dossier de données externe** : *validé fonctionnellement sur tablette* (scénarios nominaux, ergonomie, non-régression des onglets existants et des données des Chatons). Icône dossier dans la ligne des onglets, choix et changement du dossier (SAF, lecture seule, conservé au redémarrage), états non configuré / accessible / inaccessible, « Réessayer », rétablissement d'une permission perdue en rechoisissant le dossier, conservation de la configuration précédente en cas d'annulation ou d'échec, état dégradé explicite si l'enregistrement et son retour arrière échouent. Ni `chatons.json`, ni catalogue, ni lecture de `referentiels/talents.json`. Détails : `ARCHITECTURE.md`.
+  - **Limite de la recette** : les scénarios de fonctionnement dégradé (carte SD indisponible, perte de permission, rétablissement de l'accès) n'ont **pas** été joués sur tablette. Ils ne sont couverts que par les tests JVM (doublures du stockage et de l'accès SAF) ; le comportement réel du fournisseur de documents dans ces cas (retrait de la carte, permission révoquée, état dégradé après échec d'écriture) reste **à confirmer sur cible** lors d'une prochaine occasion, avant de s'appuyer dessus pour TAL-1B.
+- **TAL-1B** (prévu) : référentiel `referentiels/talents.json` et onglet Talents. **TAL-2** (prévu) : talents individuels et persistance (`chatons.json` v3). **TAL-3** (prévu) : vue synthétique du groupe.
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -83,9 +87,11 @@ Réflexion architecturale à mener **avant** l'enrichissement important du modè
 
 Les référentiels et contenus issus du matériel de jeu vivent dans un dépôt privé distinct du dépôt applicatif (voir `README.md`, « Contenus protégés »). À concevoir : format et contrat des référentiels, déploiement des données sur la tablette, persistance des données évolutives des personnages. Le moteur ne doit dépendre d'aucun contenu embarqué.
 
-### Racine de données externe (carte SD) — décidé, non commencé
+### Racine de données externe (carte SD) — configuration d'accès réalisée (TAL-1A), migration des données non commencée
 
-Décision : sortir les données métier du stockage interne privé de l'application et les centraliser dans un dossier accessible de la carte SD de la tablette (cible actuelle : `Documents/DCCompanion` sur la carte). Les référentiels de jeu et les données évolutives y sont distingués (mêmes deux familles que dans le dépôt de données privé). Aucune migration ni modification du code ou de la tablette n'est faite à ce stade.
+Le volet « choisir et conserver le dossier » est réalisé en lecture seule par TAL-1A (voir « En cours » et `ARCHITECTURE.md`) ; le reste de cette section (déplacement des données évolutives, écriture) n'est pas commencé et exigera une permission d'écriture, donc une nouvelle sélection du dossier.
+
+Décision : sortir les données métier du stockage interne privé de l'application et les centraliser dans un dossier accessible de la carte SD de la tablette (cible actuelle : `Documents/DCCompanion` sur la carte). Les référentiels de jeu et les données évolutives y sont distingués (mêmes deux familles que dans le dépôt de données privé). Aucune migration des données existantes n'est faite à ce stade.
 
 Approche : s'inspirer de la configuration d'une racine externe de MusicTrainer (dossier choisi par l'utilisateur via le sélecteur de dossier Android, permission persistante), en restant proportionné aux besoins.
 
@@ -118,7 +124,7 @@ Sans ordre de priorité arrêté :
 
 - Ordre des incréments : à fixer après la réflexion sur le cycle de vie des personnages.
 - Priorité des pistes de « Prévu : autres pistes identifiées » : à décider après les prochaines parties.
-- Format, contrat et emplacement des référentiels externes ; déploiement sur la tablette. La carte SD de la tablette de test (dossier `Documents/DCCompanion`) est disponible comme emplacement possible ; mode d'accès à étudier (sélecteur de fichiers Android ou autre).
+- Format et contrat des référentiels externes (le premier : `referentiels/talents.json`, relatif à la racine configurée) ; déploiement sur la tablette. L'emplacement et le mode d'accès sont décidés (dossier choisi avec le sélecteur Android, lecture seule : TAL-1A).
 - Modélisation des personnages permanents, des sessions et de l'historique (voir chantier préalable).
 - Avenir de l'écran de tirage, peu utilisé en partie (conserver, simplifier, enrichir).
 - Forme des aides à l'improvisation, des nuages de mots et de la gestion des secrets.

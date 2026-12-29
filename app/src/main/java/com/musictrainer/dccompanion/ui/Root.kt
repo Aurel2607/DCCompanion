@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,10 +20,13 @@ import androidx.compose.ui.unit.dp
 import com.musictrainer.dccompanion.CharactersViewModel
 import com.musictrainer.dccompanion.MapViewModel
 import com.musictrainer.dccompanion.ResolutionViewModel
+import com.musictrainer.dccompanion.dataroot.DataRootViewModel
 import com.musictrainer.dccompanion.ui.characters.BackpackDialogHost
 import com.musictrainer.dccompanion.ui.characters.CharactersScreen
 import com.musictrainer.dccompanion.ui.chatons.ChatonsScreen
 import com.musictrainer.dccompanion.ui.components.Choice
+import com.musictrainer.dccompanion.ui.dataroot.DataRootButton
+import com.musictrainer.dccompanion.ui.dataroot.DataRootDialog
 import com.musictrainer.dccompanion.ui.map.MapScreen
 import com.musictrainer.dccompanion.ui.resolution.ResolutionScreen
 import com.musictrainer.dccompanion.ui.theme.Parchment
@@ -35,14 +39,18 @@ fun Root(
     resolutionVm: ResolutionViewModel,
     charactersVm: CharactersViewModel,
     mapVm: MapViewModel,
+    dataRootVm: DataRootViewModel,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var dataRootOpen by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Parchment).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("Partie", tab == 0, Modifier.weight(1f)) { tab = 0 }
             Choice("Chatons", tab == 1, Modifier.weight(1f)) { tab = 1 }
             Choice("Carte", tab == 2, Modifier.weight(1f)) { tab = 2 }
             Choice("Tirage", tab == 3, Modifier.weight(1f)) { tab = 3 }
+            // Never blocks the tabs: an unavailable data folder only shows an indicator here.
+            DataRootButton(dataRootVm) { dataRootOpen = true }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
@@ -55,4 +63,5 @@ fun Root(
     }
     // One backpack dialog for the Partie and Chatons tabs; its draft lives in the ViewModel (survives a rotation).
     BackpackDialogHost(charactersVm)
+    if (dataRootOpen) DataRootDialog(dataRootVm, onDismiss = { dataRootOpen = false })
 }
