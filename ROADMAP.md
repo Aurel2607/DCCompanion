@@ -40,7 +40,8 @@
   - **Vérifié sur cible** (émulateur et tablette Lenovo) : parcours nominal, c'est-à-dire lecture du fichier réel depuis le dossier configuré et affichage du catalogue dans l'onglet Talents.
   - **Couvert uniquement par les tests JVM, non vérifié sur cible** : fichier absent ou invalide, ambiguïté de noms, fichier trop volumineux, changement de dossier sans données périmées, lectures lentes ou tardives.
   - **Non vérifié sur cible** : scénarios SAF dégradés (carte SD retirée, permission perdue, accès rétabli) ; `SafRootFileReader` n'est couvert par aucun test JVM, seule la résolution des noms (`resolveChild`) l'est.
-- **TAL-2** (prévu) : talents individuels et persistance (`chatons.json` v3). **TAL-3** (prévu) : vue synthétique du groupe.
+- **TAL-2A — Modèle métier et persistance des talents individuels** : *réalisé, bilan technique validé* (aucune interface). `CharacterTalents` (identifiants seulement : deux talents initiaux attribués ensemble une seule fois et non supprimables, talents acquis sans plafond, aucun doublon), `Character.talents`, mutations `CharacterManager` (`onInitialTalentsAssigned`, `onTalentAcquired`, `onTalentRemoved`) avec existence contrôlée dans le catalogue à l'attribution seulement, retrait possible catalogue indisponible, identifiants orphelins conservés ; `chatons.json` v3 et migration des v1/v2 (talents vides, première réécriture après une modification). Couverture : tests JVM uniquement. **Limite conservée** : la migration réelle de `chatons.json` v2 → v3 sur tablette n'est pas vérifiée ; elle le sera lors de la recette de TAL-2B, après une sauvegarde explicite de `chatons.json`. Détails : `ARCHITECTURE.md`.
+- **TAL-2B** (prévu) : interface d'attribution et de retrait des talents, import des talents initiaux des Chatons existants. **TAL-3** (prévu) : vue synthétique du groupe.
 
 ## Prévu : évolutions issues de la première partie réelle
 

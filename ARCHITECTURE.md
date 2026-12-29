@@ -30,7 +30,8 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 | `persistence/` | Contrat `ICharacterStore` (`Missing`, `Loaded`, `Failed` ; sauvegarde `Result<Unit>`), `JsonCharacterStore`, DTO versionné (`CharacterCollectionDto`, `validateConsistency`), `AtomicWrite.kt` ; `LegacyData.kt` : lecture seule des anciens fichiers et règles de migration |
 | `ui/Root.kt` | Navigation entre les cinq onglets, dans l'ordre Partie (défaut), Chatons, Talents, Carte, Tirage (onglet conservé par `rememberSaveable`) ; une seule fenêtre du dossier de données, ouverte par l'icône dossier et par l'onglet Talents |
 | `talents/TalentCatalog.kt`, `TalentCatalogParser.kt` | Référentiel des talents : valeurs immuables (`TalentDefinition`, `TalentCatalog`), états (`TalentCatalogState`) et problèmes typés (`CatalogProblem`) ; lecture stricte du fichier (fonction pure, sans Android) |
-| `talents/TalentCatalogManager.kt`, `TalentCatalogViewModel.kt` | Unique propriétaire du catalogue : suit l'état du dossier de données, lit `referentiels/talents.json` hors du thread UI, ne garde jamais un résultat obsolète ; le ViewModel est un simple relais |
+| `talents/TalentCatalogManager.kt`, `TalentCatalogViewModel.kt` | Unique propriétaire du catalogue : suit l'état du dossier de données, lit `referentiels/talents.json` hors du thread UI, ne garde jamais un résultat obsolète ; le ViewModel est un simple relais. Le gestionnaire est aussi la `ITalentCatalogSource` des Chatons |
+| `talents/CharacterTalents.kt` | Talents d'un Chaton : valeur immuable `CharacterTalents` (identifiants seulement), règles pures (`TalentEdit`), résultats métier (`TalentResult`) et interface étroite `ITalentCatalogSource` |
 | `dataroot/RootFileReader.kt`, `SafRootFileReader.kt` | Lecture en lecture seule d'un fichier par son chemin relatif à la racine (SAF) ; choix d'un enfant par nom (`resolveChild`, fonction pure) |
 | `ui/talents/` | Onglet Talents (`TalentsScreen`) et composant de description mutualisable (`TalentDescription`) |
 | `ui/resolution/` | Onglet Tirage : écran, saisie des dés, pense-bête des règles |
@@ -46,7 +47,7 @@ Paquet racine : `com.musictrainer.dccompanion` (sources dans `app/src/main/java/
 
 ## 3. Modèle de données
 
-**`Character`** (le Chaton, entité unique) : `id` (UUID permanent, jamais modifié), `name`, `strong`/`smart`/`cute` (Qualités 1..6), `heart`, `friendship` (points courants), `playerName` (joueuse, `null` = pas de joueuse, jamais vide), `inPlay` (participe à la partie), `backpack` (le sac à dos, voir ci-dessous). Le constructeur fait respecter les invariants, dont : un Chaton en jeu est attribué. Maximums dérivés, non stockés : cœur max = Costaud + Malin, amitié max = Mignon.
+**`Character`** (le Chaton, entité unique) : `id` (UUID permanent, jamais modifié), `name`, `strong`/`smart`/`cute` (Qualités 1..6), `heart`, `friendship` (points courants), `playerName` (joueuse, `null` = pas de joueuse, jamais vide), `inPlay` (participe à la partie), `backpack` (le sac à dos, voir ci-dessous), `talents` (identifiants des talents, voir ci-dessous). Le constructeur fait respecter les invariants, dont : un Chaton en jeu est attribué. Maximums dérivés, non stockés : cœur max = Costaud + Malin, amitié max = Mignon.
 
 Les trois concepts métier sont **dérivés**, sans classes ni collections distinctes :
 
@@ -59,6 +60,18 @@ Les trois concepts métier sont **dérivés**, sans classes ni collections disti
 `Character.status` (`CharacterStatus` : `FREE`, `ASSOCIATED`, `IN_PLAY`) est la propriété calculée, en lecture seule et non persistée, qui interprète `playerName` et `inPlay` en un seul endroit ; `isAvailable`, `isAssigned` et `isInPlay` s'appuient sur elle (`FREE`, non `FREE`, `IN_PLAY`).
 
 **`Backpack`** (un seul par Chaton, quel que soit son statut ; ni historique ni transfert) : `name` (non vide, sans espaces périphériques, défaut « Sac à dos »), `capacity` (entier strictement positif, sans borne maximale, défaut 5) et `items` (lignes de texte libre, non vides, sans espaces périphériques, ordre de saisie et doublons conservés, au plus `capacity`). Valeur immuable : `items` est une copie en lecture seule, modifiable uniquement par `CharacterManager.onBackpackChanged`, qui remplace nom, capacité et contenu en une seule étape (saisie nettoyée : espaces retirés, lignes vides supprimées ; nom vide = nom actuel). Une capacité hors bornes ou inférieure au contenu est refusée sans rien modifier (`BackpackResult.InvalidCapacity` / `OverCapacity`) ; une demande identique à l'état actuel est `Unchanged` : ce n'est pas un refus et aucune sauvegarde n'a lieu. Les autres mutations (statut, modification du Chaton, points) conservent le sac ; la suppression du Chaton le supprime. Nom et capacité se fixent à la création (`onCharacterCreated`). Aucun contenu de jeu n'est embarqué.
+
+**`CharacterTalents`** (un seul par Chaton, quel que soit son statut ; **identifiants seulement**, jamais de nom ni de description) : `initial` (aucun tant que les deux talents initiaux ne sont pas attribués, puis exactement deux, distincts) et `acquired` (en nombre quelconque, sans plafond, dans l'ordre d'acquisition). Invariants du constructeur, strict (rien n'est réparé) : identifiants conformes à `[a-z][a-z0-9_]*` (règle de `TalentDefinition`), `initial` de taille 0 ou 2, **aucun doublon** sur l'ensemble initiaux + acquis. Valeur immuable : le constructeur copie les listes reçues et expose des vues en lecture seule de ses propres copies (ni les listes de l'appelant ni celles exposées ne peuvent la modifier). Deux Chatons peuvent détenir le même talent : aucun invariant de collection. Les règles sont pures (`withInitial`, `withAcquired`, `withoutAcquired` rendent `TalentEdit.Changed` ou `Refused`) et ne connaissent pas le catalogue ; `CharacterManager` ajoute le contrôle d'existence.
+
+Mutations (`CharacterManager`, résultat `TalentResult`, aucune sauvegarde sur refus) :
+
+| Mutation | Règles |
+| --- | --- |
+| `onInitialTalentsAssigned(id, premier, second)` | Les deux ensemble, une seule fois : jamais modifiés ni remplacés ensuite (`InitialAlreadyAssigned`) ; distincts (`SameInitialTalents`) ; aucun déjà acquis (`AlreadyHeld`, il faut d'abord le retirer) ; tous deux dans le catalogue, sinon rien n'est attribué |
+| `onTalentAcquired(id, talent)` | Identifiant valide (`InvalidId`), non détenu (`AlreadyHeld`, initial ou acquis), présent dans le catalogue |
+| `onTalentRemoved(id, talent)` | Seulement un talent acquis (`InitialNotRemovable`, `NotAcquired`) ; **ne consulte jamais le catalogue** : possible catalogue indisponible ou talent inconnu de celui-ci |
+
+Ordre des contrôles : collection chargée (`Unavailable`), Chaton existant (`NotFound`), règles de la valeur, puis catalogue (`CatalogUnavailable` si non `Available`, `UnknownTalent`). Les règles passent donc avant le catalogue. L'existence n'est contrôlée **qu'à l'attribution** : le chargement, la validation, la sauvegarde et les autres modifications n'utilisent jamais le catalogue, donc un identifiant dont la définition a disparu est conservé tel quel (l'affichage « inconnu » relève de l'interface). La source du catalogue (`ITalentCatalogSource`) est un paramètre **obligatoire** du constructeur de `CharacterManager`, fourni par `DCCompanionApp` : une dépendance oubliée ne compile pas, elle ne passe jamais pour un catalogue indisponible.
 
 Invariants de collection (`validateConsistency`, appliqués au fichier, aux mutations et à la migration) : UUID uniques ; une joueuse n'est associée qu'à un seul Chaton (noms comparés sans tenir compte de la casse ni des espaces périphériques). Il n'existe pas de registre indépendant des joueuses.
 
@@ -92,7 +105,7 @@ Désattribuer ne change pas le format de persistance : désattribuer retire simp
 
 **Carte** : seule la référence (URI SAF, texte) de l'image choisie est conservée, dans les `SharedPreferences` `map` (clé `mapUri`) ; l'image n'est jamais copiée ni embarquée. L'accès est gardé après redémarrage par `takePersistableUriPermission` (lecture seule) ; la permission de l'image remplacée est relâchée. Formats acceptés : PNG, JPEG, WebP. L'image est décodée hors du thread UI, sous-échantillonnée à 4096 px maximum par côté ; toute erreur de lecture (fichier supprimé, déplacé, permission perdue) affiche un bandeau proposant de choisir une autre carte. Zoom de 1× à 8×, déplacement borné à la zone d'affichage ; le zoom n'est pas conservé.
 
-Un fichier JSON dans `filesDir` : **`chatons.json`** (version de format **2**), source de vérité unique de la collection de Chatons. Les anciens `characters.json` (v1–3) et `characterTemplates.json` (v1) ne sont lus qu'une fois, par la migration ci-dessous, et ne sont **jamais modifiés ni supprimés**.
+Un fichier JSON dans `filesDir` : **`chatons.json`** (version de format **3**), source de vérité unique de la collection de Chatons. Les anciens `characters.json` (v1–3) et `characterTemplates.json` (v1) ne sont lus qu'une fois, par la migration ci-dessous, et ne sont **jamais modifiés ni supprimés**.
 
 - Chaque modification valide est sauvegardée automatiquement ; seul le dernier état est écrit, dans l'ordre, par un unique consommateur par fichier. Une modification invalide ou sans effet ne change rien et ne déclenche aucune sauvegarde.
 - Écriture atomique (fichier temporaire synchronisé puis déplacement), hors du thread UI.
@@ -117,7 +130,7 @@ Indépendant de `chatons.json` : aucun format de ce fichier ni aucune donnée de
 
 ### Référentiel des talents (lecture seule)
 
-Les talents sont des **données externes** : le fichier `referentiels/talents.json`, relatif à la racine configurée (voir ci-dessus), qui appartient au dépôt de données privé. Le dépôt applicatif n'en contient aucun (les tests utilisent des talents inventés) ; ni `Character` ni `chatons.json` ne sont concernés à ce stade.
+Les talents sont des **données externes** : le fichier `referentiels/talents.json`, relatif à la racine configurée (voir ci-dessus), qui appartient au dépôt de données privé. Le dépôt applicatif n'en contient aucun (les tests utilisent des talents inventés) ; l'onglet Talents ne modifie ni `Character` ni `chatons.json`. Les Chatons ne conservent que des identifiants de talents (voir `CharacterTalents`) et ne dépendent jamais du catalogue pour être chargés ou sauvegardés.
 
 | Élément | Règle |
 | --- | --- |
@@ -142,8 +155,10 @@ Les talents sont des **données externes** : le fichier `referentiels/talents.js
 | --- | --- |
 | 1 | `characters` : liste de Chatons `id` (UUID canonique), `name`, `strong`, `smart`, `cute`, `heart`, `friendship`, `playerName` (absent = disponible), `inPlay` (booléen) |
 | 2 | Version 1 + `backpack` obligatoire pour chaque Chaton : `name` (chaîne), `capacity` (entier), `items` (tableau de chaînes) |
+| 3 | Version 2 + `talents` obligatoire pour chaque Chaton : `initial` et `acquired`, tableaux de chaînes (identifiants uniquement) |
 
 **Migration v1 → v2.** Un fichier v1 se lit comme « tous les Chatons ont le sac par défaut, vide », sans autre changement. La lecture n'écrit rien : le fichier reste en v1 jusqu'à la première sauvegarde suivant une modification effective, qui l'écrit en v2 (les sauvegardes écrivent toujours la version courante). L'absence de `backpack` est normale en v1 uniquement : en v2 elle est une corruption (de même qu'un champ manquant, d'un autre type, ou un invariant non respecté), refusée sans valeur par défaut, fichier préservé ; un `backpack` dans un fichier v1 est refusé aussi. Une fois en v2, une ancienne version de l'application ne relit plus le fichier (version incompatible).
+**Migration v2 → v3.** Même mécanisme : un fichier v1 ou v2 se lit comme « aucun Chaton n'a de talent » (`initial` et `acquired` vides, les deux talents initiaux restent à attribuer), toutes les autres données étant conservées à l'identique ; la lecture n'écrit rien et le fichier n'est réécrit, en v3, qu'à la première sauvegarde suivant une modification effective. `talents` est obligatoire et strictement typé en v3 (champ manquant, type différent, `initial` de taille autre que 0 ou 2, doublon, identifiant non conforme : fichier refusé et préservé, rien n'est coercé ni corrigé) et refusé dans un fichier v1 ou v2. Aucun catalogue n'intervient à la lecture ni à l'écriture. Aucune copie de sauvegarde supplémentaire n'est créée : la politique ci-dessous suffit. Une fois en v3, une ancienne version de l'application ne relit plus le fichier.
 **Politique de migration (à conserver pour toute nouvelle version) :** une version supérieure à la version courante est refusée et préservée ; les données existantes ne sont jamais écrasées avant validation complète du résultat.
 
 ### Migration depuis `characters.json` + `characterTemplates.json` (DEV-01.2)
@@ -217,8 +232,9 @@ Tests JVM dans `app/src/test/...` (aucun test d'interface automatisé à ce jour
 | Modèle et noms | `CharacterTest`, `DefaultNameTest` |
 | Cycle de vie du Chaton (attribution, unicité joueuse/Chaton, mise en jeu, retrait et remise en jeu) | `CharacterManagerTest` |
 | Désattribution (données conservées, refus en jeu, joueuse libérée, persistance) | `UnassignTest` |
-| Persistance (aller-retour, fichiers invalides préservés, échecs d'écriture, format v1 et v2) | `JsonCharacterStoreTest` |
+| Persistance (aller-retour, fichiers invalides préservés, échecs d'écriture, formats v1, v2 et v3) | `JsonCharacterStoreTest` |
 | Sac à dos (valeur, invariants, immuabilité ; mutation, résultats, conservation, migration v1 → v2 via le gestionnaire) | `BackpackTest`, `BackpackManagerTest` |
+| Talents des Chatons : valeur (invariants, doublons, absence de plafond, immuabilité vis-à-vis des listes reçues et exposées), règles, mutations du gestionnaire (chaque résultat, refus sans sauvegarde, règles avant catalogue, retrait sans catalogue, identifiants orphelins conservés), format v3 et lecture des v1/v2 | `CharacterTalentsTest`, `CharacterManagerTalentsTest`, `JsonCharacterStoreTest` |
 | Brouillon du sac (objet saisi non ajouté, un seul appel, refus sans perte, brouillon conservé par le ViewModel, grand inventaire) | `BackpackDraftTest` |
 | Migration (règles, anciennes versions, conflits, fichiers réels temporaires) | `LegacyMigrationTest`, `MigrationLifecycleTest` (écriture initiale, échec, absence de retour aux anciens fichiers) |
 | Cycle de vie des sauvegardes | `SaveLifecycleTest` |

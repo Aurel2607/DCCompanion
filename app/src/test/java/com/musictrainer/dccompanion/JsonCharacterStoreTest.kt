@@ -4,6 +4,7 @@ import com.musictrainer.dccompanion.persistence.CharacterCollectionDto
 import com.musictrainer.dccompanion.persistence.CharacterDto
 import com.musictrainer.dccompanion.persistence.JsonCharacterStore
 import com.musictrainer.dccompanion.persistence.LoadResult
+import com.musictrainer.dccompanion.talents.CharacterTalents
 import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -77,7 +78,7 @@ class JsonCharacterStoreTest {
 
     @Test
     fun unsupportedVersionFailsAndIsPreserved() = runTest {
-        assertFailedAndPreserved(withBp(3, bp()))
+        assertFailedAndPreserved(withBp(4, bp() + tal()))
         assertFailedAndPreserved(withBp(0, bp()))
     }
 
@@ -86,13 +87,93 @@ class JsonCharacterStoreTest {
 
     private fun withBp(version: Int, extra: String) = json(row(extra = ""","inPlay":false$extra"""), version = version)
     private fun v2(extra: String) = withBp(2, extra)
+    private fun tal(initial: String = "[]", acquired: String = "[]") = ""","talents":{"initial":$initial,"acquired":$acquired}"""
+    private fun v3(extra: String) = withBp(3, bp() + extra)
+
+    // --- Format v3: talents (identifiers only) ---
+
+    @Test
+    fun talentsRoundTripKeepTheIdentifiersAndTheirOrderWhateverTheCatalog() = runTest {
+        // Identifiers no catalog may contain: the store never consults one, so nothing is dropped.
+        val talents = CharacterTalents(listOf("zeta_inconnu", "alpha"), listOf("omega", "beta", "x9"))
+        val c = availableChaton(1).withTalents(talents)
+        assertTrue(store().save(dto(c, availableChaton(2))).isSuccess)
+        val loaded = (store().load() as LoadResult.Loaded).collection.toDomain()
+        assertEquals(talents, loaded[0].talents)
+        assertEquals(CharacterTalents.EMPTY, loaded[1].talents)
+        assertTrue(file.readText().contains("zeta_inconnu"))
+    }
+
+    @Test
+    fun aLongListOfAcquiredTalentsRoundTrips() = runTest {
+        val acquired = List(300) { "talent_$it" }
+        assertTrue(store().save(dto(availableChaton(1).withTalents(CharacterTalents(listOf("a", "b"), acquired)))).isSuccess)
+        assertEquals(acquired, (store().load() as LoadResult.Loaded).collection.toDomain().single().talents.acquired)
+    }
+
+    @Test
+    fun version1And2FilesLoadWithNoTalentsKeepEverythingAndAreNotRewritten() = runTest {
+        val v1 = json(row(), row(id = testUuid(2).toString(), extra = ""","playerName":"Alice","inPlay":true"""))
+        val v2 = json(
+            row(extra = ""","playerName":"Alice","inPlay":true${bp("\"Besace\"", "7", "[\"a\",\"b\"]")}"""), version = 2
+        )
+        for ((content, version) in listOf(v1 to 1, v2 to 2)) {
+            file.writeText(content)
+            val loaded = (store().load() as LoadResult.Loaded).collection
+            assertEquals(version, loaded.version)
+            assertTrue(loaded.characters.all { it.talents == null })
+            assertTrue(loaded.toDomain().all { it.talents == CharacterTalents.EMPTY })
+            assertEquals(content, file.readText()) // reading never migrates the file
+        }
+        val c = (store().load() as LoadResult.Loaded).collection.toDomain().single()
+        assertEquals(Backpack("Besace", 7, listOf("a", "b")), c.backpack)
+        assertEquals("Alice", c.playerName)
+        assertTrue(c.inPlay)
+    }
+
+    @Test
+    fun aVersion2FileIsRewrittenAsVersion3WithEveryFieldKept() = runTest {
+        file.writeText(json(row(extra = ""","playerName":"Alice","inPlay":true${bp(items = "[\"a\"]")}"""), version = 2))
+        val before = (store().load() as LoadResult.Loaded).collection.toDomain()
+        assertTrue(store().save(CharacterCollectionDto.of(before)).isSuccess)
+        assertTrue(file.readText().contains("\"version\":3"))
+        assertEquals(before, (store().load() as LoadResult.Loaded).collection.toDomain())
+    }
+
+    @Test
+    fun incompleteOrInvalidVersion3FileFailsAndIsPreserved() = runTest {
+        assertFailedAndPreserved(withBp(3, bp()))                       // talents missing: a corruption in v3, not a default
+        assertFailedAndPreserved(v3(""","talents":null"""))
+        assertFailedAndPreserved(v3(""","talents":[]"""))
+        assertFailedAndPreserved(v3(""","talents":{"initial":[]}"""))
+        assertFailedAndPreserved(v3(""","talents":{"acquired":[]}"""))
+        assertFailedAndPreserved(v3(tal(initial = "\"a\"")))          // wrong types are not coerced
+        assertFailedAndPreserved(v3(tal(initial = "[1,2]")))
+        assertFailedAndPreserved(v3(tal(acquired = "[null]")))
+        assertFailedAndPreserved(v3(tal(acquired = "\"a\"")))
+        assertFailedAndPreserved(v3(tal(initial = "[\"a\"]")))        // 0 or exactly 2 initial talents
+        assertFailedAndPreserved(v3(tal(initial = "[\"a\",\"b\",\"c\"]")))
+        assertFailedAndPreserved(v3(tal(initial = "[\"a\",\"a\"]")))  // never twice
+        assertFailedAndPreserved(v3(tal(acquired = "[\"a\",\"a\"]")))
+        assertFailedAndPreserved(v3(tal(initial = "[\"a\",\"b\"]", acquired = "[\"b\"]")))
+        assertFailedAndPreserved(v3(tal(initial = "[\"A1\",\"b\"]"))) // invalid identifiers are not repaired
+        assertFailedAndPreserved(v3(tal(acquired = "[\"1a\"]")))
+        assertFailedAndPreserved(v3(tal(acquired = "[\"\"]")))
+        assertFailedAndPreserved(v3(tal(acquired = "[\" a\"]")))
+    }
+
+    @Test
+    fun talentsInAVersion1Or2FileFailAndArePreserved() = runTest {
+        assertFailedAndPreserved(json(row(extra = ""","inPlay":false${tal()}""")))
+        assertFailedAndPreserved(v2(tal()))
+    }
 
     @Test
     fun backpackRoundTripKeepsNameCapacityAndOrderedItems() = runTest {
         val c = availableChaton(1).withBackpack(Backpack("Besace \"X\"", 7, listOf("b", "a", "b", "élément, long\nsur deux lignes")))
         assertTrue(store().save(dto(c, availableChaton(2))).isSuccess)
         assertEquals(LoadResult.Loaded(dto(c, availableChaton(2))), store().load())
-        assertTrue(file.readText().contains("\"version\":2"))
+        assertTrue(file.readText().contains("\"version\":3"))
     }
 
     @Test

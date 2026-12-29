@@ -6,6 +6,9 @@ import com.musictrainer.dccompanion.persistence.LegacyCharacter
 import com.musictrainer.dccompanion.persistence.LegacyReadResult
 import com.musictrainer.dccompanion.persistence.LegacyTemplate
 import com.musictrainer.dccompanion.persistence.NoLegacyData
+import com.musictrainer.dccompanion.talents.ITalentCatalogSource
+import com.musictrainer.dccompanion.talents.TalentCatalog
+import com.musictrainer.dccompanion.talents.TalentDefinition
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,8 +29,22 @@ fun testScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 fun testUuid(n: Int) = UUID(0L, n.toLong())
 
 /** One manager over [store] (and optional former data), like a freshly started process. */
-fun testManager(store: ICharacterStore, legacy: ILegacyDataSource = NoLegacyData, newId: () -> UUID = UUID::randomUUID) =
-    CharacterManager(store, testScope(), legacy, newId)
+fun testManager(
+    store: ICharacterStore, legacy: ILegacyDataSource = NoLegacyData, newId: () -> UUID = UUID::randomUUID,
+    talentCatalog: ITalentCatalogSource = FakeTalentCatalog(null),
+) = CharacterManager(store, testScope(), talentCatalog, legacy, newId)
+
+/** Catalog source whose content tests change at will; null = unavailable. Counts its consultations. */
+class FakeTalentCatalog(var catalog: TalentCatalog?) : ITalentCatalogSource {
+    var consultations = 0
+    override fun current(): TalentCatalog? { consultations++; return catalog }
+
+    companion object {
+        /** A catalog of fictitious talents with the given ids. */
+        fun of(vararg ids: String) =
+            FakeTalentCatalog(TalentCatalog(1, ids.map { TalentDefinition(it, "Talent $it", "Description fictive de $it") }))
+    }
+}
 
 /** One ViewModel over its own manager, like a freshly started process with a single Activity. */
 fun CharactersViewModel(store: ICharacterStore) = CharactersViewModel(testManager(store))

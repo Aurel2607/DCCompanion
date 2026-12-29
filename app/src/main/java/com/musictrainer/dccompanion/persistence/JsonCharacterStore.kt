@@ -51,6 +51,9 @@ class JsonCharacterStore(
                 it.backpack?.let { b ->
                     obj.put("backpack", JSONObject().put("name", b.name).put("capacity", b.capacity).put("items", JSONArray(b.items)))
                 }
+                it.talents?.let { t ->
+                    obj.put("talents", JSONObject().put("initial", JSONArray(t.initial)).put("acquired", JSONArray(t.acquired)))
+                }
                 arr.put(obj)
             }
         })
@@ -70,11 +73,29 @@ class JsonCharacterStore(
                         it.getInt("heart"), it.getInt("friendship"),
                         playerName = if (it.has("playerName") && !it.isNull("playerName")) it.getString("playerName") else null,
                         inPlay = it.getBoolean("inPlay"),
-                        backpack = decodeBackpack(it, version)
+                        backpack = decodeBackpack(it, version),
+                        talents = decodeTalents(it, version)
                     )
                 }
             }
         )
+    }
+
+    /**
+     * Before version 3 there are no talents (null, none apply later) and a talents key is refused. From version 3 the
+     * talents object and its two arrays of strings are mandatory and strictly typed: nothing is coerced or defaulted.
+     */
+    private fun decodeTalents(row: JSONObject, version: Int): TalentsDto? {
+        if (version < 3) {
+            require(!row.has("talents")) { "Unexpected talents in a version $version file" }
+            return null
+        }
+        val o = row.get("talents") as? JSONObject ?: throw IllegalArgumentException("Invalid talents")
+        fun ids(key: String): List<String> {
+            val a = o.get(key) as? JSONArray ?: throw IllegalArgumentException("Invalid talents $key")
+            return List(a.length()) { i -> a.get(i) as? String ?: throw IllegalArgumentException("Invalid talent id") }
+        }
+        return TalentsDto(ids("initial"), ids("acquired"))
     }
 
     /**

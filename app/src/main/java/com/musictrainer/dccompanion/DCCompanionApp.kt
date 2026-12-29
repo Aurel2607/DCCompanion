@@ -46,7 +46,7 @@ class DCCompanionApp : Application() {
     /** chatons.json is the source of truth; the former files are read only once, by the migration, and never modified. */
     val characters: CharacterManager by lazy {
         CharacterManager(
-            JsonCharacterStore(File(filesDir, "chatons.json")), appScope,
+            JsonCharacterStore(File(filesDir, "chatons.json")), appScope, talentCatalog,
             JsonLegacyDataSource(File(filesDir, "characters.json"), File(filesDir, "characterTemplates.json"))
         )
     }

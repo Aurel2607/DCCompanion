@@ -39,7 +39,7 @@ class TalentCatalogManager(
     private val reader: IRootFileReader,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) {
+) : ITalentCatalogSource {
     /** A result and the folder it was read from. */
     private class Loaded(val directoryUri: String, val state: TalentCatalogState)
 
@@ -69,6 +69,9 @@ class TalentCatalogManager(
             is DataRootState.Accessible ->
                 loaded?.takeIf { it.directoryUri == root.directoryUri }?.state ?: TalentCatalogState.Loading
         }
+
+    /** The catalog only while it is [TalentCatalogState.Available] (for the Chatons, which never depend on more). */
+    override fun current(): TalentCatalog? = (state as? TalentCatalogState.Available)?.catalog
 
     init {
         dataRoot.observe(::onRootState) // also delivers the current state
