@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.musictrainer.dccompanion.Character
 import com.musictrainer.dccompanion.R
 import com.musictrainer.dccompanion.ui.components.CardAction
+import com.musictrainer.dccompanion.ui.components.BackpackButton
 import com.musictrainer.dccompanion.ui.components.BigButton
 import com.musictrainer.dccompanion.ui.components.CardActions
 import com.musictrainer.dccompanion.ui.components.IndicatorFontSize
@@ -45,7 +46,10 @@ private val CardBottomInset = 14.dp
 private val CountersTopGap = 12.dp
 
 @Composable
-internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onRemoveFromPlay: () -> Unit) {
+internal fun CharacterCard(
+    c: Character, onHeart: (Int) -> Unit, onFriendship: (Int) -> Unit, onEdit: () -> Unit, onRemoveFromPlay: () -> Unit,
+    onBackpack: () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
             .border(2.dp, Brown, RoundedCornerShape(14.dp))
@@ -79,11 +83,15 @@ internal fun CharacterCard(c: Character, onHeart: (Int) -> Unit, onFriendship: (
             )
         }
         QualitiesRow(c.strong, c.smart, c.cute, Ink, IndicatorFontSize, IndicatorIconSize)
-        Row(Modifier.padding(top = CountersTopGap), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.padding(top = CountersTopGap), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Counter(true, "Points de cœur", c.heart, c.heartMax, Bad, Modifier.weight(1f)) { onHeart(it) }
             Counter(false, "Points d'amitié", c.friendship, c.friendshipMax, Gold, Modifier.weight(1f)) {
                 onFriendship(it)
             }
+            BackpackButton(c.backpack, c.name, onBackpack) // à l'extrémité droite de la ligne des compteurs
         }
     }
 }

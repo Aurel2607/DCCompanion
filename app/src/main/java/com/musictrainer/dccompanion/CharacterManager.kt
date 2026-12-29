@@ -45,6 +45,16 @@ enum class PutInPlayResult(val message: String?) {
     Unavailable("Mise en jeu impossible : les données des Chatons ne sont pas disponibles."),
 }
 
+/** Outcome of changing a Chaton's backpack. [Unchanged] is not a refusal: the requested backpack equals the current one. */
+enum class BackpackResult(val message: String?) {
+    Done(null),
+    Unchanged(null),
+    NotFound("Ce Chaton n'existe plus."),
+    InvalidCapacity("La capacité du sac doit être un nombre entier strictement positif."),
+    OverCapacity("Le sac contient plus d'objets que sa capacité : retirez des objets ou gardez une capacité suffisante."),
+    Unavailable("Modification du sac impossible : les données des Chatons ne sont pas disponibles."),
+}
+
 /**
  * The single owner of the Chaton collection in the process: current state, initial load (and one-time migration from
  * the former files), mutations, [SaveTracker], ordered saves, errors and retry. Created once by the Application and
@@ -148,11 +158,39 @@ class CharacterManager(
         if (loadStatus == LoadStatus.Ready) persist()
     }
 
-    /** Creates an AVAILABLE Chaton (no player, full points). Blank name -> first free "ChatonN". */
-    fun onCharacterCreated(name: String, strong: Int, smart: Int, cute: Int): Boolean = mutate {
+    /**
+     * Creates an AVAILABLE Chaton (no player, full points, empty backpack). Blank name -> first free "ChatonN"; blank
+     * [backpackName] -> "Sac à dos". A capacity that is not strictly positive refuses the creation.
+     */
+    fun onCharacterCreated(
+        name: String, strong: Int, smart: Int, cute: Int,
+        backpackName: String = "", backpackCapacity: Int = Backpack.DEFAULT_CAPACITY,
+    ): Boolean = mutate {
         var id = newId()
         while (it.any { c -> c.id == id }) id = newId()
-        it.add(Character.create(id, name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }, strong, smart, cute))
+        it.add(
+            Character.create(
+                id, name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }, strong, smart, cute,
+                Backpack.normalized(backpackName, backpackCapacity)
+            )
+        )
+    }
+
+    /**
+     * Replaces the backpack of a Chaton, whatever its status: name, capacity and the complete new content, in one step
+     * (a save happens only on [BackpackResult.Done]). Blank [name] keeps the current one. Items are trimmed, blank lines
+     * dropped, order and duplicates kept. A capacity out of range, or smaller than the (cleaned) content, is refused
+     * and nothing changes; a request equal to the current backpack is [BackpackResult.Unchanged], not an error.
+     */
+    fun onBackpackChanged(id: UUID, name: String, capacity: Int, items: List<String>): BackpackResult {
+        if (loadStatus != LoadStatus.Ready) return BackpackResult.Unavailable
+        val target = _characters.firstOrNull { it.id == id } ?: return BackpackResult.NotFound
+        if (!Backpack.isValidCapacity(capacity)) return BackpackResult.InvalidCapacity
+        val cleaned = Backpack.cleanItems(items)
+        if (cleaned.size > capacity) return BackpackResult.OverCapacity
+        val updated = Backpack.normalized(name.trim().ifEmpty { target.backpack.name }, capacity, cleaned)
+        if (updated == target.backpack) return BackpackResult.Unchanged
+        return if (update(id) { it.withBackpack(updated) }) BackpackResult.Done else BackpackResult.Unavailable
     }
 
     /**

@@ -49,6 +49,7 @@ Un tableau de bord pour animer la partie : seuls les **Chatons en jeu** y figure
 - nom de la joueuse affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) ; modifiable (il doit rester unique) ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
+- **inventaire du groupe** : l'icône de sac à dos à côté de « Mettre un Chaton en jeu » ouvre, en lecture seule, les sacs de tous les Chatons en jeu (nom du Chaton et du contenant, objets, ou « Sac vide ») ;
 - indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
 - sauvegarde automatique sur l'appareil et restauration au lancement suivant.
 
@@ -59,6 +60,7 @@ L'ensemble des Chatons, en deux sections :
 - **Disponibles** : sans joueuse ; création, modification, suppression (avec confirmation) et attribution à une joueuse (icône de maillon dans l'en-tête de la carte ; nom saisi, ou `Joueuse1`, `Joueuse2`… si laissé vide) ;
 - **Attribués** : associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible ; **désattribution** (icône de maillon brisé à la place de la poubelle, avec confirmation) dès qu'ils ne sont plus en jeu : le Chaton redevient disponible avec toutes ses données, la joueuse est libérée, et une nouvelle attribution ne réinitialise rien ; pas de suppression d'un Chaton attribué (il faut le désattribuer d'abord) ;
 - chaque carte affiche les points de cœur et d'amitié sous la forme actuel/maximum (par exemple 7/10), en lecture seule : ce sont les données conservées, jamais réinitialisées ici ;
+- **sac à dos** : chaque Chaton, quel que soit son statut, a son sac (nom personnalisable, capacité modifiable — 5 par défaut — et objets en texte libre) ; nom et capacité se choisissent à la création, et l'icône de sac à dos (à droite de la ligne des points, sur les onglets Partie et Chatons) ouvre une fenêtre pour ajouter, modifier ou supprimer les objets ; le sac suit le Chaton à tous les changements de statut ;
 - un Chaton nouvellement créé est disponible ; son attribution est une action distincte, puis sa mise en jeu se fait depuis l'onglet Partie ;
 - une joueuse ne peut être associée qu'à un seul Chaton.
 
