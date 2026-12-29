@@ -33,8 +33,15 @@ import com.musictrainer.dccompanion.ui.theme.SectionAvailableTitle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import com.musictrainer.dccompanion.Backpack
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.musictrainer.dccompanion.CreateResult
+import com.musictrainer.dccompanion.talents.TalentCatalogState
+import com.musictrainer.dccompanion.talents.TalentCatalogViewModel
+import com.musictrainer.dccompanion.talents.unavailableMessage
 import com.musictrainer.dccompanion.ui.characters.BackpackSettings
+import com.musictrainer.dccompanion.ui.characters.CreationTalents
 import com.musictrainer.dccompanion.ui.components.BackpackButton
+import com.musictrainer.dccompanion.ui.components.TalentsButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,9 +88,11 @@ import com.musictrainer.dccompanion.ui.theme.Ink
  * Creating a Chaton makes it available; assigning it to a player is a separate action.
  */
 @Composable
-fun ChatonsScreen(vm: CharactersViewModel) {
+fun ChatonsScreen(vm: CharactersViewModel, talentsVm: TalentCatalogViewModel) {
     var notice by remember { mutableStateOf<String?>(null) }
-    var creating by remember { mutableStateOf(false) }
+    // Saveable, like the form it opens: a rotation keeps the creation in progress.
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var creationRefusal by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Character?>(null) }
     var assigning by remember { mutableStateOf<Character?>(null) }
     var deleting by remember { mutableStateOf<Character?>(null) }
@@ -127,7 +136,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
                         "Disponibles", R.drawable.ic_section_available, available, columns,
                         SectionColors(SectionAvailableBg, SectionAvailableEdge, SectionAvailableTitle)
                     ) { c ->
-                        ChatonCard(c, onEdit = { editing = c }, onDelete = { deleting = c }, onAssign = { assigning = c }, onUnassign = {}, onBackpack = { vm.onBackpackOpened(c.id) })
+                        ChatonCard(c, onEdit = { editing = c }, onDelete = { deleting = c }, onAssign = { assigning = c }, onUnassign = {}, onBackpack = { vm.onBackpackOpened(c.id) }, onTalents = { vm.onTalentsOpened(c.id) })
                     }
                 }
                 item(key = "panel-assigned") {
@@ -135,7 +144,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
                         "Attribués", R.drawable.ic_stat_group, assigned, columns,
                         SectionColors(SectionAssignedBg, SectionAssignedEdge, SectionAssignedTitle)
                     ) { c ->
-                        ChatonCard(c, onEdit = { editing = c }, onDelete = {}, onAssign = {}, onUnassign = { unassigning = c }, onBackpack = { vm.onBackpackOpened(c.id) })
+                        ChatonCard(c, onEdit = { editing = c }, onDelete = {}, onAssign = {}, onUnassign = { unassigning = c }, onBackpack = { vm.onBackpackOpened(c.id) }, onTalents = { vm.onTalentsOpened(c.id) })
                     }
                 }
             }
@@ -143,14 +152,30 @@ fun ChatonsScreen(vm: CharactersViewModel) {
     }
 
     if (creating) {
+        val catalogState = talentsVm.state
         CharacterDialog(
-            "Nouveau Chaton", onDismiss = { creating = false },
-            initialBackpack = BackpackSettings(Backpack.DEFAULT_NAME, Backpack.DEFAULT_CAPACITY)
-        ) { name, s, m, c, _, backpack ->
-            vm.onCharacterCreated(
-                name, s, m, c, backpack?.name ?: "", backpack?.capacity ?: Backpack.DEFAULT_CAPACITY
-            )
-            creating = false
+            "Nouveau Chaton", onDismiss = { creating = false; creationRefusal = null },
+            initialBackpack = BackpackSettings(Backpack.DEFAULT_NAME, Backpack.DEFAULT_CAPACITY),
+            talents = CreationTalents(
+                (catalogState as? TalentCatalogState.Available)?.catalog, catalogState.unavailableMessage, creationRefusal
+            ),
+            onTalentsEdited = { creationRefusal = null }
+        ) { name, s, m, c, _, backpack, talents ->
+            val backpackName = backpack?.name ?: ""
+            val capacity = backpack?.capacity ?: Backpack.DEFAULT_CAPACITY
+            // A pair: both initial talents, attributed with the creation (nothing is created if they are refused).
+            // No pair: the creation without talents, which the form only offers explicitly.
+            val result = if (talents == null) {
+                if (vm.onCharacterCreated(name, s, m, c, backpackName, capacity)) CreateResult.Created else CreateResult.Invalid
+            } else {
+                vm.onCharacterCreatedWithTalents(name, s, m, c, backpackName, capacity, talents.first, talents.second)
+            }
+            if (result is CreateResult.TalentsRefused) {
+                creationRefusal = result.result.message // the form stays open, with "Créer sans talents" offered
+            } else {
+                creating = false
+                creationRefusal = null
+            }
         }
     }
     editing?.let { target ->
@@ -159,7 +184,7 @@ fun ChatonsScreen(vm: CharactersViewModel) {
             initialName = target.name, initialStrong = target.strong,
             initialSmart = target.smart, initialCute = target.cute,
             initialPlayerName = target.playerName // null (available) hides the player field
-        ) { name, s, m, c, player, _ ->
+        ) { name, s, m, c, player, _, _ ->
             val taken = player.isNotBlank() &&
                 vm.characters.any { it.id != target.id && it.playerName?.let { p -> playerKey(p) } == playerKey(player) }
             if (taken) notice = "Modification refusée : une joueuse ne peut être associée qu'à un seul Chaton."
@@ -255,7 +280,7 @@ private fun SectionPanel(
 @Composable
 private fun ChatonCard(
     c: Character, onEdit: () -> Unit, onDelete: () -> Unit, onAssign: () -> Unit, onUnassign: () -> Unit,
-    onBackpack: () -> Unit,
+    onBackpack: () -> Unit, onTalents: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp))
@@ -313,7 +338,12 @@ private fun ChatonCard(
                 )
             },
             qualities = { QualitiesRow(c.strong, c.smart, c.cute, Ink, IndicatorFontSize, IndicatorIconSize) },
-            action = { BackpackButton(c.backpack, c.name, onBackpack) }
+            action = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TalentsButton(c, onTalents)
+                    BackpackButton(c.backpack, c.name, onBackpack)
+                }
+            }
         )
     }
 }

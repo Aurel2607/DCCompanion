@@ -176,7 +176,7 @@ class BackpackManagerTest {
     // --- Format v1 -> v2: reading is not migrating; the first save after a modification writes v2 ---
 
     private fun v1Store(vararg c: Character) = FakeCharacterStore(
-        LoadResult.Loaded(CharacterCollectionDto(1, c.map { CharacterDto.of(it).copy(backpack = null) }))
+        LoadResult.Loaded(CharacterCollectionDto(1, c.map { CharacterDto.of(it).copy(backpack = null, talents = null) }))
     )
 
     @Test
@@ -190,7 +190,7 @@ class BackpackManagerTest {
     }
 
     @Test
-    fun theFirstEffectiveModificationWritesVersion2WithoutLosingAnything() {
+    fun theFirstEffectiveModificationWritesTheCurrentVersionWithoutLosingAnything() {
         val a = availableChaton(1)
         val b = assignedChaton(2, "Alice", inPlay = true)
         val store = v1Store(a, b)
@@ -199,7 +199,7 @@ class BackpackManagerTest {
         assertTrue(store.saved.isEmpty())
         vm.onHeartChanged(b.id, -1)
         val written = store.saved.single()
-        assertEquals(2, written.version)
+        assertEquals(CharacterCollectionDto.CURRENT_VERSION, written.version)
         assertTrue(written.characters.all { it.backpack == BackpackDto.of(Backpack.default()) })
         assertEquals(listOf(a, b.withHeart(-1)), written.toDomain())
     }

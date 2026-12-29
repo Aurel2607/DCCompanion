@@ -1,5 +1,6 @@
 package com.musictrainer.dccompanion
 
+import com.musictrainer.dccompanion.talents.CharacterTalents
 import java.util.UUID
 
 /** Business status of a Chaton, derived from [Character.playerName] and [Character.inPlay]; never stored. */
@@ -27,6 +28,8 @@ data class Character(
     val inPlay: Boolean = false,
     /** The Chaton's single container; belongs to the Chaton whatever its status, and is never reset by a status change. */
     val backpack: Backpack = Backpack.default(),
+    /** The Chaton's talents (identifiers only); belong to the Chaton whatever its status, like the backpack. */
+    val talents: CharacterTalents = CharacterTalents.EMPTY,
 ) {
     // The single place where the character invariants live: persistence and the manager rely on it, not on copies of it.
     init {
@@ -68,6 +71,7 @@ data class Character(
     fun putInPlay() = copy(inPlay = true)
     fun removedFromPlay() = copy(inPlay = false)
     fun withBackpack(backpack: Backpack) = copy(backpack = backpack)
+    fun withTalents(talents: CharacterTalents) = copy(talents = talents)
 
     companion object {
         /** A new Chaton is available (no player), starts with full points and an empty backpack. */

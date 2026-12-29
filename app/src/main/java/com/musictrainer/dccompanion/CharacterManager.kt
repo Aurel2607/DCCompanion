@@ -12,6 +12,10 @@ import com.musictrainer.dccompanion.persistence.LoadResult
 import com.musictrainer.dccompanion.persistence.MigrationException
 import com.musictrainer.dccompanion.persistence.NoLegacyData
 import com.musictrainer.dccompanion.persistence.migrateLegacy
+import com.musictrainer.dccompanion.talents.CharacterTalents
+import com.musictrainer.dccompanion.talents.ITalentCatalogSource
+import com.musictrainer.dccompanion.talents.TalentEdit
+import com.musictrainer.dccompanion.talents.TalentResult
 import java.util.Collections
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +49,15 @@ enum class PutInPlayResult(val message: String?) {
     Unavailable("Mise en jeu impossible : les données des Chatons ne sont pas disponibles."),
 }
 
+/** Outcome of creating a Chaton together with its two initial talents. */
+sealed interface CreateResult {
+    data object Created : CreateResult
+    /** The creation itself is refused (invalid backpack capacity, collection not available). */
+    data object Invalid : CreateResult
+    /** The talents are refused: no Chaton was created. */
+    data class TalentsRefused(val result: TalentResult) : CreateResult
+}
+
 /** Outcome of changing a Chaton's backpack. [Unchanged] is not a refusal: the requested backpack equals the current one. */
 enum class BackpackResult(val message: String?) {
     Done(null),
@@ -65,12 +78,16 @@ enum class BackpackResult(val message: String?) {
  * exist, once; as soon as it exists they are never read again, even if it later becomes unreadable (the collection is
  * then locked with an error, never silently rebuilt from old data).
  *
+ * [talentCatalog] is required, never defaulted: it is only consulted to check that a talent exists when it is
+ * attributed. Loading, saving and removing never use it, so stored talents are kept whatever the catalog says.
+ *
  * [scope] must outlive any Activity (the Application's scope); this class never refers to an Activity.
  * A hard process kill before a write completes remains an accepted limit: nothing here promises absolute durability.
  */
 class CharacterManager(
     private val store: ICharacterStore,
     private val scope: CoroutineScope,
+    private val talentCatalog: ITalentCatalogSource,
     private val legacy: ILegacyDataSource = NoLegacyData,
     private val newId: () -> UUID = UUID::randomUUID,
 ) {
@@ -165,6 +182,28 @@ class CharacterManager(
     fun onCharacterCreated(
         name: String, strong: Int, smart: Int, cute: Int,
         backpackName: String = "", backpackCapacity: Int = Backpack.DEFAULT_CAPACITY,
+    ): Boolean = create(name, strong, smart, cute, backpackName, backpackCapacity, CharacterTalents.EMPTY)
+
+    /**
+     * Same creation, with the two initial talents attributed in the same step: the attribution follows the rules and
+     * the catalog check of [onInitialTalentsAssigned] (shared, not copied). If they are refused NOTHING is created
+     * ([CreateResult.TalentsRefused]): the caller decides whether to offer a creation without talents.
+     */
+    fun onCharacterCreatedWithTalents(
+        name: String, strong: Int, smart: Int, cute: Int,
+        backpackName: String, backpackCapacity: Int, firstTalent: String, secondTalent: String,
+    ): CreateResult {
+        if (loadStatus != LoadStatus.Ready) return CreateResult.Invalid
+        val edit = CharacterTalents.EMPTY.withInitial(firstTalent, secondTalent)
+        if (edit is TalentEdit.Refused) return CreateResult.TalentsRefused(edit.result)
+        catalogRefusal(listOf(firstTalent, secondTalent))?.let { return CreateResult.TalentsRefused(it) }
+        val talents = (edit as TalentEdit.Changed).talents
+        return if (create(name, strong, smart, cute, backpackName, backpackCapacity, talents)) CreateResult.Created else CreateResult.Invalid
+    }
+
+    /** The only place where a Chaton is built and added. */
+    private fun create(
+        name: String, strong: Int, smart: Int, cute: Int, backpackName: String, backpackCapacity: Int, talents: CharacterTalents,
     ): Boolean = mutate {
         var id = newId()
         while (it.any { c -> c.id == id }) id = newId()
@@ -172,7 +211,7 @@ class CharacterManager(
             Character.create(
                 id, name.trim().ifEmpty { nextDefaultName(it.map { c -> c.name }) }, strong, smart, cute,
                 Backpack.normalized(backpackName, backpackCapacity)
-            )
+            ).withTalents(talents)
         )
     }
 
@@ -254,6 +293,59 @@ class CharacterManager(
     fun onHeartChanged(id: UUID, delta: Int) = update(id) { it.withHeart(delta) }
 
     fun onFriendshipChanged(id: UUID, delta: Int) = update(id) { it.withFriendship(delta) }
+
+    /**
+     * Attributes the two initial talents of a Chaton, once and together (whatever its status). Both must exist in the
+     * catalog now; nothing changes otherwise. See [TalentResult] for the refusals.
+     */
+    fun onInitialTalentsAssigned(id: UUID, first: String, second: String): TalentResult =
+        attributeTalents(id, listOf(first, second)) { it.withInitial(first, second) }
+
+    /** Adds an acquired talent (no limit). It must exist in the catalog now and not be held already. */
+    fun onTalentAcquired(id: UUID, talentId: String): TalentResult =
+        attributeTalents(id, listOf(talentId)) { it.withAcquired(talentId) }
+
+    /** Removes an acquired talent. Never consults the catalog: possible when it is unavailable or the talent is unknown to it. */
+    fun onTalentRemoved(id: UUID, talentId: String): TalentResult {
+        val target = talentTarget(id)
+        if (target is TalentTarget.Refused) return target.result
+        return applyTalentEdit(id, (target as TalentTarget.Found).character.talents.withoutAcquired(talentId))
+    }
+
+    /** Rules first (no catalog needed to refuse), then the catalog check, taken once, on the added identifiers. */
+    private fun attributeTalents(
+        id: UUID, added: List<String>, edit: (CharacterTalents) -> TalentEdit,
+    ): TalentResult {
+        val target = talentTarget(id)
+        if (target is TalentTarget.Refused) return target.result
+        val result = edit((target as TalentTarget.Found).character.talents)
+        if (result is TalentEdit.Refused) return result.result
+        catalogRefusal(added)?.let { return it }
+        return applyTalentEdit(id, result)
+    }
+
+    /** Null when every identifier of [added] exists in the catalog now; otherwise why not (catalog read once). */
+    private fun catalogRefusal(added: List<String>): TalentResult? {
+        val catalog = talentCatalog.current() ?: return TalentResult.CatalogUnavailable
+        return if (added.any { catalog[it] == null }) TalentResult.UnknownTalent else null
+    }
+
+    private fun applyTalentEdit(id: UUID, edit: TalentEdit): TalentResult = when (edit) {
+        is TalentEdit.Refused -> edit.result
+        is TalentEdit.Changed ->
+            if (update(id) { it.withTalents(edit.talents) }) TalentResult.Done else TalentResult.Unavailable
+    }
+
+    private sealed interface TalentTarget {
+        data class Found(val character: Character) : TalentTarget
+        data class Refused(val result: TalentResult) : TalentTarget
+    }
+
+    private fun talentTarget(id: UUID): TalentTarget {
+        if (loadStatus != LoadStatus.Ready) return TalentTarget.Refused(TalentResult.Unavailable)
+        val c = _characters.firstOrNull { it.id == id } ?: return TalentTarget.Refused(TalentResult.NotFound)
+        return TalentTarget.Found(c)
+    }
 
     private fun update(id: UUID, transform: (Character) -> Character): Boolean = mutate {
         val i = it.indexOfFirst { c -> c.id == id }

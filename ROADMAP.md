@@ -30,6 +30,25 @@
   - **BP-3 — Inventaire collectif** : *validé fonctionnellement sur tablette*. Fenêtre en lecture seule, depuis l'onglet Partie (icône « Inventaire du groupe ») : sacs des Chatons en jeu, par Chaton (nom et nom du contenant), dans l'ordre de l'écran Partie, sacs vides indiqués, message si aucun Chaton en jeu, sans compteur d'occupation.
   - Hors périmètre : quantités, poids, catalogue, catégories, transfert entre Chatons, historique.
 
+- **Gestion des talents** (chantier global, validé fonctionnellement sur tablette et fusionné dans `main`). Règles retenues : deux talents initiaux par Chaton (y compris créé manuellement), identifiants des talents initiaux et acquis stockés séparément, identifiants inconnus du référentiel conservés, aucun plafond, ni gestion de l'expérience ni lien avec le tirage. Incréments :
+
+- **TAL-1A — Configuration du dossier de données externe** : *validé fonctionnellement sur tablette* (scénarios nominaux, ergonomie, non-régression des onglets existants et des données des Chatons). Icône dossier dans la ligne des onglets, choix et changement du dossier (SAF, lecture seule, conservé au redémarrage), états non configuré / accessible / inaccessible, « Réessayer », rétablissement d'une permission perdue en rechoisissant le dossier, conservation de la configuration précédente en cas d'annulation ou d'échec, état dégradé explicite si l'enregistrement et son retour arrière échouent. Ni `chatons.json`, ni catalogue, ni lecture de `referentiels/talents.json`. Détails : `ARCHITECTURE.md`.
+  - **Limite de la recette** : les scénarios de fonctionnement dégradé (carte SD indisponible, perte de permission, rétablissement de l'accès) n'ont **pas** été joués sur tablette. Ils ne sont couverts que par les tests JVM (doublures du stockage et de l'accès SAF) ; le comportement réel du fournisseur de documents dans ces cas (retrait de la carte, permission révoquée, état dégradé après échec d'écriture) reste **à confirmer sur cible** lors d'une prochaine occasion, avant de s'appuyer dessus pour TAL-1B.
+- **TAL-1B — Référentiel des talents** : *réalisé, recette fonctionnelle nominale validée*. Onglet « Talents » (après Chatons) : liste défilante du nom et de la description de chaque talent, lue en lecture seule dans `referentiels/talents.json` sous la racine configurée (SAF) ; validation stricte du format, de la version (1) et des identifiants (`[a-z][a-z0-9_]*`, uniques) ; états distincts (dossier non configuré ou inaccessible, fichier absent, fichier invalide ou ambigu, catalogue disponible) ; icône d'actualisation toujours disponible, « Réessayer » et accès à la configuration du dossier ; relecture au changement de dossier, jamais de données d'un ancien dossier ; composant de description mutualisable pour TAL-3. Ni `Character` ni `chatons.json` ni le tirage ne sont touchés ; aucune acquisition de talent. Le fichier réel appartient au dépôt de données privé et n'est pas dans ce dépôt. Détails : `ARCHITECTURE.md`.
+  - **Vérifié sur cible** (émulateur et tablette Lenovo) : parcours nominal, c'est-à-dire lecture du fichier réel depuis le dossier configuré et affichage du catalogue dans l'onglet Talents.
+  - **Couvert uniquement par les tests JVM, non vérifié sur cible** : fichier absent ou invalide, ambiguïté de noms, fichier trop volumineux, changement de dossier sans données périmées, lectures lentes ou tardives.
+  - **Non vérifié sur cible** : scénarios SAF dégradés (carte SD retirée, permission perdue, accès rétabli) ; `SafRootFileReader` n'est couvert par aucun test JVM, seule la résolution des noms (`resolveChild`) l'est.
+- **TAL-2A — Modèle métier et persistance des talents individuels** : *réalisé, bilan technique validé* (aucune interface). `CharacterTalents` (identifiants seulement : deux talents initiaux attribués ensemble une seule fois et non supprimables, talents acquis sans plafond, aucun doublon), `Character.talents`, mutations `CharacterManager` (`onInitialTalentsAssigned`, `onTalentAcquired`, `onTalentRemoved`) avec existence contrôlée dans le catalogue à l'attribution seulement, retrait possible catalogue indisponible, identifiants orphelins conservés ; `chatons.json` v3 et migration des v1/v2 (talents vides, première réécriture après une modification). Couverture : tests JVM uniquement. **Limite conservée** : la migration réelle de `chatons.json` v2 → v3 sur tablette n'est pas vérifiée ; elle le sera lors de la recette de TAL-2B, après une sauvegarde explicite de `chatons.json`. Détails : `ARCHITECTURE.md`.
+- **TAL-2B — Gestion des talents individuels** : *réalisé, recette fonctionnelle nominale validée (émulateur et tablette)*. Bouton Talents sur les cartes Partie et Chatons (point doré : initiaux à renseigner) ; fenêtre de gestion (initiaux attribués ensemble après confirmation explicite, acquis ajoutés depuis le référentiel et retirés après confirmation, description par icône d'information) ; identifiants sans définition affichés avec leur raison ; consultation et retrait possibles référentiel indisponible ; choix des deux talents initiaux à la création (obligatoire référentiel disponible, création explicite sans talents sinon) ; brouillons et formulaire de création conservés à la rotation. Détails : `ARCHITECTURE.md`.
+  - **Vérifié sur cible** : parcours nominal de la fenêtre des talents et de la création avec talents (attribution des initiaux après confirmation, acquisition, retrait, information). **Migration réelle de `chatons.json` v2 → v3 vérifiée** après la première modification, par comparaison UUID par UUID avec la sauvegarde v2 faite avant le déploiement : version 3 ; les 7 Chatons d'origine sont conservés à l'identique (champs et sacs à dos, objets compris) avec des talents vides ; seule différence, le Chaton de test créé pendant la recette (avec ses deux talents initiaux). La sauvegarde reste hors dépôt ; aucune restauration n'a eu lieu.
+  - **Couvert uniquement par les tests JVM, non confirmé sur cible** : scénarios dégradés — référentiel indisponible pendant l'utilisation de la fenêtre (consultation et retrait seuls, actions désactivées), création en mode dégradé (« Créer sans talents »), référentiel disparu entre le choix et la validation, identifiant sans définition (raisons d'indisponibilité), refus d'attribution (talent inconnu ou déjà détenu), ouverture de la configuration du dossier depuis la fenêtre avec conservation du brouillon. La conservation des brouillons et du formulaire à la rotation n'a pas non plus été confirmée séparément. L'interface elle-même n'a pas de tests automatisés.
+  - Hors périmètre, à arbitrer ensuite : import des talents des Chatons réels (données du dépôt privé).
+- **TAL-3 — Vue rapide des talents du groupe** : *réalisé, recette fonctionnelle nominale validée sur tablette*. Bouton « Talents du groupe » dans l'onglet Partie, à côté de l'inventaire ; fenêtre en lecture seule des Chatons en jeu (même périmètre et même ordre que les sacs), talents initiaux puis acquis, icône d'information par talent (description résolue dans le référentiel courant), indication des talents initiaux à renseigner, identifiants sans définition affichés avec leur raison. Aucun changement de modèle ni de format. Détails : `ARCHITECTURE.md`.
+  - **Vérifié sur cible** : parcours nominal (bouton, fenêtre, lignes de talents, descriptions). Les talents initiaux des cinq Chatons prédéfinis ont été renseignés depuis l'application ; la sauvegarde de `chatons.json` faite ensuite (dépôt de données privé) est valide en version 3, avec les talents initiaux présents et les sacs à dos des Chatons d'origine identiques à ceux de la version 2.
+  - **Couvert uniquement par les tests JVM, non confirmé sur cible** : logique (périmètre, ordre, lignes, indicateurs, valeurs dérivées) et scénarios dégradés — référentiel indisponible, identifiant sans définition, aucun Chaton en jeu, rotation avec la fenêtre ou la description ouverte. L'interface n'a pas de tests automatisés.
+  - **Constat de recette à traiter** : voir la refonte ergonomique dans « Prévu : autres pistes identifiées » (visibilité des boutons du groupe).
+  - **Clôture du chantier** : TAL-0 à TAL-3 sont réalisés et validés ; le chantier Talents est clos. Restent hors chantier : la refonte ergonomique ci-dessus, l'expérience et la progression, et les scénarios dégradés non vérifiés sur cible.
+
 ## En cours
 
 Aucun chantier en cours.
@@ -42,7 +61,7 @@ Source : [`REX-01.md`](REX-01.md) (observations, décisions produit, règles mé
 
 Besoins constatés en partie (REX-01, O3 à O5) ou identifiés par la lecture des règles (B3, don de naissance) :
 
-- **Référentiel des talents** (lecture seule) et **talents acquis** par personnage.
+- **Référentiel des talents** et **talents acquis** : pris en charge par le chantier « Gestion des talents » (voir « Réalisé »).
 - **Sac de voyage** : pris en charge par le chantier « Sacs à dos des Chatons » (voir « Réalisé »).
 - **Don de naissance** : libellé et description.
 - **Réorganisation des cartes personnages** selon le placement des joueurs (donnée de la session, pas du personnage).
@@ -54,7 +73,7 @@ Non constatés lors de la première partie (REX-01, B1 et B2), à confirmer à l
 
 ### Gestion des personnages
 
-- Référentiel et gestion des talents.
+- Référentiel et gestion des talents : réalisés (voir « Réalisé »).
 - Sac de voyage.
 - Don de naissance.
 - Expérience et progression (expérience actuelle et totale, nouveaux talents ; modalités à vérifier dans le livre de base).
@@ -83,9 +102,11 @@ Réflexion architecturale à mener **avant** l'enrichissement important du modè
 
 Les référentiels et contenus issus du matériel de jeu vivent dans un dépôt privé distinct du dépôt applicatif (voir `README.md`, « Contenus protégés »). À concevoir : format et contrat des référentiels, déploiement des données sur la tablette, persistance des données évolutives des personnages. Le moteur ne doit dépendre d'aucun contenu embarqué.
 
-### Racine de données externe (carte SD) — décidé, non commencé
+### Racine de données externe (carte SD) — configuration d'accès réalisée (TAL-1A), migration des données non commencée
 
-Décision : sortir les données métier du stockage interne privé de l'application et les centraliser dans un dossier accessible de la carte SD de la tablette (cible actuelle : `Documents/DCCompanion` sur la carte). Les référentiels de jeu et les données évolutives y sont distingués (mêmes deux familles que dans le dépôt de données privé). Aucune migration ni modification du code ou de la tablette n'est faite à ce stade.
+Le volet « choisir et conserver le dossier » est réalisé en lecture seule par TAL-1A (voir « En cours » et `ARCHITECTURE.md`) ; le reste de cette section (déplacement des données évolutives, écriture) n'est pas commencé et exigera une permission d'écriture, donc une nouvelle sélection du dossier.
+
+Décision : sortir les données métier du stockage interne privé de l'application et les centraliser dans un dossier accessible de la carte SD de la tablette (cible actuelle : `Documents/DCCompanion` sur la carte). Les référentiels de jeu et les données évolutives y sont distingués (mêmes deux familles que dans le dépôt de données privé). Aucune migration des données existantes n'est faite à ce stade.
 
 Approche : s'inspirer de la configuration d'une racine externe de MusicTrainer (dossier choisi par l'utilisateur via le sélecteur de dossier Android, permission persistante), en restant proportionné aux besoins.
 
@@ -111,6 +132,7 @@ Sans ordre de priorité arrêté :
 - enrichir progressivement les fiches de personnage ;
 - notes et aides à la préparation des parties ;
 - améliorer la gestion du cycle de vie et ajouter des tests d'interface (aucun test d'interface automatisé aujourd'hui) ;
+- **refonte ergonomique de l'interface** (UI) : traiter notamment le manque de visibilité des boutons « Talents du groupe » et « Inventaire du groupe » (« Sacs à dos du groupe ») de l'onglet Partie, deux icônes seules à côté de « + Mettre un Chaton en jeu » (constat de la recette de TAL-3) ; à examiner avec l'ensemble des icônes d'action des cartes ;
 - consolider l'architecture et la documentation au rythme des besoins ;
 - remplacer les pictogrammes `ic_stat_*` et `ic_action_*` par les SVG d'origine de Material Icons (ou autre jeu) avec mentions de licence, comme pour les Qualités.
 
@@ -118,7 +140,7 @@ Sans ordre de priorité arrêté :
 
 - Ordre des incréments : à fixer après la réflexion sur le cycle de vie des personnages.
 - Priorité des pistes de « Prévu : autres pistes identifiées » : à décider après les prochaines parties.
-- Format, contrat et emplacement des référentiels externes ; déploiement sur la tablette. La carte SD de la tablette de test (dossier `Documents/DCCompanion`) est disponible comme emplacement possible ; mode d'accès à étudier (sélecteur de fichiers Android ou autre).
+- Format et contrat des référentiels externes (le premier : `referentiels/talents.json`, relatif à la racine configurée) ; déploiement sur la tablette. L'emplacement et le mode d'accès sont décidés (dossier choisi avec le sélecteur Android, lecture seule : TAL-1A).
 - Modélisation des personnages permanents, des sessions et de l'historique (voir chantier préalable).
 - Avenir de l'écran de tirage, peu utilisé en partie (conserver, simplifier, enrichir).
 - Forme des aides à l'improvisation, des nuages de mots et de la gestion des secrets.
