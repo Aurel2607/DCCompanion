@@ -30,9 +30,7 @@
   - **BP-3 — Inventaire collectif** : *validé fonctionnellement sur tablette*. Fenêtre en lecture seule, depuis l'onglet Partie (icône « Inventaire du groupe ») : sacs des Chatons en jeu, par Chaton (nom et nom du contenant), dans l'ordre de l'écran Partie, sacs vides indiqués, message si aucun Chaton en jeu, sans compteur d'occupation.
   - Hors périmètre : quantités, poids, catalogue, catégories, transfert entre Chatons, historique.
 
-## En cours
-
-**Gestion des talents** (branche `feature/talents`). Règles retenues : deux talents initiaux par Chaton (y compris créé manuellement), identifiants des talents initiaux et acquis stockés séparément, identifiants inconnus du référentiel conservés, aucun plafond, ni gestion de l'expérience ni lien avec le tirage. Incréments :
+- **Gestion des talents** (chantier global, validé fonctionnellement sur tablette et fusionné dans `main`). Règles retenues : deux talents initiaux par Chaton (y compris créé manuellement), identifiants des talents initiaux et acquis stockés séparément, identifiants inconnus du référentiel conservés, aucun plafond, ni gestion de l'expérience ni lien avec le tirage. Incréments :
 
 - **TAL-1A — Configuration du dossier de données externe** : *validé fonctionnellement sur tablette* (scénarios nominaux, ergonomie, non-régression des onglets existants et des données des Chatons). Icône dossier dans la ligne des onglets, choix et changement du dossier (SAF, lecture seule, conservé au redémarrage), états non configuré / accessible / inaccessible, « Réessayer », rétablissement d'une permission perdue en rechoisissant le dossier, conservation de la configuration précédente en cas d'annulation ou d'échec, état dégradé explicite si l'enregistrement et son retour arrière échouent. Ni `chatons.json`, ni catalogue, ni lecture de `referentiels/talents.json`. Détails : `ARCHITECTURE.md`.
   - **Limite de la recette** : les scénarios de fonctionnement dégradé (carte SD indisponible, perte de permission, rétablissement de l'accès) n'ont **pas** été joués sur tablette. Ils ne sont couverts que par les tests JVM (doublures du stockage et de l'accès SAF) ; le comportement réel du fournisseur de documents dans ces cas (retrait de la carte, permission révoquée, état dégradé après échec d'écriture) reste **à confirmer sur cible** lors d'une prochaine occasion, avant de s'appuyer dessus pour TAL-1B.
@@ -49,6 +47,11 @@
   - **Vérifié sur cible** : parcours nominal (bouton, fenêtre, lignes de talents, descriptions). Les talents initiaux des cinq Chatons prédéfinis ont été renseignés depuis l'application ; la sauvegarde de `chatons.json` faite ensuite (dépôt de données privé) est valide en version 3, avec les talents initiaux présents et les sacs à dos des Chatons d'origine identiques à ceux de la version 2.
   - **Couvert uniquement par les tests JVM, non confirmé sur cible** : logique (périmètre, ordre, lignes, indicateurs, valeurs dérivées) et scénarios dégradés — référentiel indisponible, identifiant sans définition, aucun Chaton en jeu, rotation avec la fenêtre ou la description ouverte. L'interface n'a pas de tests automatisés.
   - **Constat de recette à traiter** : voir la refonte ergonomique dans « Prévu : autres pistes identifiées » (visibilité des boutons du groupe).
+  - **Clôture du chantier** : TAL-0 à TAL-3 sont réalisés et validés ; le chantier Talents est clos. Restent hors chantier : la refonte ergonomique ci-dessus, l'expérience et la progression, et les scénarios dégradés non vérifiés sur cible.
+
+## En cours
+
+Aucun chantier en cours.
 
 ## Prévu : évolutions issues de la première partie réelle
 
@@ -58,7 +61,7 @@ Source : [`REX-01.md`](REX-01.md) (observations, décisions produit, règles mé
 
 Besoins constatés en partie (REX-01, O3 à O5) ou identifiés par la lecture des règles (B3, don de naissance) :
 
-- **Référentiel des talents** (lecture seule) et **talents acquis** par personnage.
+- **Référentiel des talents** et **talents acquis** : pris en charge par le chantier « Gestion des talents » (voir « Réalisé »).
 - **Sac de voyage** : pris en charge par le chantier « Sacs à dos des Chatons » (voir « Réalisé »).
 - **Don de naissance** : libellé et description.
 - **Réorganisation des cartes personnages** selon le placement des joueurs (donnée de la session, pas du personnage).
@@ -70,7 +73,7 @@ Non constatés lors de la première partie (REX-01, B1 et B2), à confirmer à l
 
 ### Gestion des personnages
 
-- Référentiel et gestion des talents.
+- Référentiel et gestion des talents : réalisés (voir « Réalisé »).
 - Sac de voyage.
 - Don de naissance.
 - Expérience et progression (expérience actuelle et totale, nouveaux talents ; modalités à vérifier dans le livre de base).
