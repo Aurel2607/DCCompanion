@@ -12,6 +12,14 @@ internal val Bad = Color(0xFFB5453A)
 internal val Gold = Color(0xFFD9A441)
 internal val Idle = Color(0xFFEBDDB5)
 
+// Sections de l'onglet Chatons : panneaux pastel compatibles avec le parchemin (fond, liseré, titre/icône)
+internal val SectionAvailableBg = Color(0xFFE4EAD0) // vert sauge
+internal val SectionAvailableEdge = Color(0xFFBFCDA3)
+internal val SectionAvailableTitle = Color(0xFF4D6A3C)
+internal val SectionAssignedBg = Color(0xFFDDE7EE) // bleu doux
+internal val SectionAssignedEdge = Color(0xFFB4C8D8)
+internal val SectionAssignedTitle = Color(0xFF3D6384)
+
 // Qualités (pictogrammes)
 internal val Terracotta = Color(0xFFC4673F)
 internal val MutedBlue = Color(0xFF5B7FA6)

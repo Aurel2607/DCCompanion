@@ -20,17 +20,24 @@ import com.musictrainer.dccompanion.ui.theme.Brown
 private val ActionTouchSize = 56.dp
 private val ActionIconSize = 28.dp
 
+/** Action d'une carte (icône teintée, libellé lu par TalkBack). */
+internal class CardAction(
+    val iconRes: Int, val description: String, val tint: Color, val enabled: Boolean = true, val onClick: () -> Unit
+)
+
+/** Action « Supprimer » (poubelle). */
+internal fun deleteAction(subject: String, enabled: Boolean = true, onClick: () -> Unit) =
+    CardAction(R.drawable.ic_action_delete, "Supprimer $subject", Bad, enabled, onClick)
+
 /**
- * Actions d'une carte (Modifier, Supprimer) sous forme d'icônes, avec un espace entre les deux pour éviter
- * les appuis accidentels. [subject] (nom de la fiche ou du personnage) complète le libellé lu par TalkBack.
+ * Actions d'une carte sous forme d'icônes : Modifier, puis les [actions] dans l'ordre donné, avec 8 dp entre
+ * les boutons pour éviter les appuis accidentels. [subject] (nom du Chaton) complète le libellé lu par TalkBack.
  */
 @Composable
-internal fun CardActions(
-    subject: String, onEdit: () -> Unit, onDelete: () -> Unit, canDelete: Boolean = true
-) {
+internal fun CardActions(subject: String, onEdit: () -> Unit, vararg actions: CardAction) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         ActionIconButton(R.drawable.ic_action_edit, "Modifier $subject", Brown, true, onEdit)
-        ActionIconButton(R.drawable.ic_action_delete, "Supprimer $subject", Bad, canDelete, onDelete)
+        actions.forEach { ActionIconButton(it.iconRes, it.description, it.tint, it.enabled, it.onClick) }
     }
 }
 

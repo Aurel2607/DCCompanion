@@ -1,82 +1,73 @@
 package com.musictrainer.dccompanion.persistence
 
 import com.musictrainer.dccompanion.Character
-import com.musictrainer.dccompanion.nextDefaultPlayerName
+import com.musictrainer.dccompanion.playerKey
+import java.util.UUID
+
+private val CANONICAL_UUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 /**
- * Serializable snapshot of the character collection. Maximums are not stored: they are derived from the Qualities.
+ * Strict UUID parsing for stored ids: only the canonical 8-4-4-4-12 form (any letter case) is accepted, because
+ * [UUID.fromString] alone also accepts shortened forms such as "1-1-1-1-1". Throws [IllegalArgumentException].
+ * Compare ids as UUIDs, never as strings: "ABC…" and "abc…" are the same id.
+ */
+internal fun parseUuid(text: String): UUID {
+    require(CANONICAL_UUID.matches(text)) { "Invalid UUID: $text" }
+    return UUID.fromString(text)
+}
+
+/**
+ * Serializable snapshot of the Chaton collection (chatons.json). Maximums are not stored: they are derived from the
+ * Qualities. Available / assigned / in play are derived from [CharacterDto.playerName] and [CharacterDto.inPlay].
  *
- * Format versions: 1 = original; 2 = adds the optional [CharacterDto.templateId] (a template UUID string);
- * 3 = adds the mandatory [CharacterDto.playerName].
- * Version 1 files are read as characters created manually; files older than version 3 get automatic player names
- * (Joueuse1, Joueuse2, ... following the character ids). Nothing is rewritten at load: the file becomes version 3
- * on the next successful save.
+ * Format versions: 1 = original (this file replaces characters.json and characterTemplates.json, which are only ever
+ * read, once, by the migration).
  */
 data class CharacterCollectionDto(
     val version: Int,
-    val nextId: Int,
     val characters: List<CharacterDto>,
 ) {
     companion object {
-        const val CURRENT_VERSION = 3
+        const val CURRENT_VERSION = 1
 
-        fun of(nextId: Int, characters: List<Character>) = CharacterCollectionDto(
-            CURRENT_VERSION, nextId, characters.map { CharacterDto.of(it) }
-        )
+        fun of(characters: List<Character>) = CharacterCollectionDto(CURRENT_VERSION, characters.map { CharacterDto.of(it) })
     }
 
     /** Throws [IllegalArgumentException] if the data cannot describe a consistent collection. */
     fun validate() {
-        require(version in 1..CURRENT_VERSION) { "Unsupported data version: $version" }
-        if (version >= 3) require(characters.all { it.playerName != null }) { "Player names need to be present from data version 3" }
-        toDomain() // character invariants (Qualities, point bounds, player name)
-        val ids = characters.map { it.id }
-        require(nextId >= 1) { "nextId ($nextId) must be at least 1" }
-        require(ids.all { it >= 1 }) { "Character ids start at 1" }
-        require(ids.toSet().size == ids.size) { "Duplicate character ids" }
-        require(ids.all { it < nextId }) { "nextId ($nextId) must be greater than every character id" }
-        // Compared as UUIDs: two spellings of the same id (e.g. different letter case) are one template.
-        val templateIds = characters.mapNotNull { it.templateId?.let(::parseUuid) }
-        require(templateIds.toSet().size == templateIds.size) { "A template is used by several characters" }
-        require(version >= 2 || templateIds.isEmpty()) { "Template references need data version 2" }
+        require(version == CURRENT_VERSION) { "Unsupported data version: $version" }
+        validateConsistency(toDomain()) // also checks the character invariants (Qualities, point bounds, in play => assigned)
     }
 
-    /** Characters in file order; missing player names (older versions) are generated in character id order. */
-    fun toDomain(): List<Character> {
-        val used = characters.mapNotNull { it.playerName }.toMutableList()
-        val generated = HashMap<Int, String>()
-        characters.filter { it.playerName == null }.sortedBy { it.id }.forEach {
-            val name = nextDefaultPlayerName(used)
-            used += name
-            generated[it.id] = name
-        }
-        return characters.map { it.toDomain(generated[it.id]) }
-    }
+    fun toDomain(): List<Character> = characters.map { it.toDomain() }
+}
+
+/**
+ * Collection-wide invariants shared by the file format, the manager's mutations and the migration:
+ * unique ids, and one player for one Chaton (names compared ignoring case and surrounding spaces).
+ */
+fun validateConsistency(characters: List<Character>) {
+    require(characters.map { it.id }.toSet().size == characters.size) { "Duplicate character ids" }
+    val players = characters.mapNotNull { it.playerName }.map(::playerKey)
+    require(players.toSet().size == players.size) { "A player is associated with several characters" }
 }
 
 data class CharacterDto(
-    val id: Int,
+    val id: String,
     val name: String,
     val strong: Int,
     val smart: Int,
     val cute: Int,
     val heart: Int,
     val friendship: Int,
-    val templateId: String? = null, // UUID of the originating template, null = created manually
-    val playerName: String? = null, // null only in files older than version 3
+    val playerName: String? = null, // null = available
+    val inPlay: Boolean = false,
 ) {
     companion object {
         fun of(c: Character) =
-            CharacterDto(c.id, c.name, c.strong, c.smart, c.cute, c.heart, c.friendship, c.templateId?.toString(), c.playerName)
+            CharacterDto(c.id.toString(), c.name, c.strong, c.smart, c.cute, c.heart, c.friendship, c.playerName, c.inPlay)
     }
 
-    /** The character invariants (Qualities, point bounds) are those of [Character] itself. */
-    fun validate() {
-        toDomain(generatedPlayerName = "validation") // only checks the other fields; a missing name is the collection's concern
-    }
-
-    fun toDomain(generatedPlayerName: String? = null) = Character(
-        id, name, strong, smart, cute, heart, friendship, templateId?.let(::parseUuid),
-        playerName ?: requireNotNull(generatedPlayerName) { "Missing player name (character $id)" }
-    )
+    /** The character invariants are those of [Character] itself. */
+    fun toDomain() = Character(parseUuid(id), name, strong, smart, cute, heart, friendship, playerName, inPlay)
 }

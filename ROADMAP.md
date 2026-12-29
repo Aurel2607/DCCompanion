@@ -13,11 +13,16 @@
   - DC-02, DC-09 propriétaire unique par fichier, sauvegardes non annulées par la destruction d'un ViewModel ;
   - DC-04 unicité des UUID ; DC-07 états du sélecteur de fiches ; DC-08 tests d'ordonnancement ; DC-11 invariants métier et mutations validées.
 - Marges système (insets) respectées et mise en page adaptée aux tablettes.
-- **Nom de la joueuse** associé à chaque Chaton en jeu : saisie à la création et à la mise en jeu depuis une fiche, modification en cours de partie, attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes ; affichage en ligne « **Chaton** (Joueuse) » sur la fiche de suivi.
+- **Nom de la joueuse** associé à chaque Chaton : attribution automatique `JoueuseN` sans collision, migration des sauvegardes existantes ; affichage en ligne « **Chaton** (Joueuse) » sur la fiche de suivi.
 
 - **Harmonisation graphique des fiches** : compteurs et Qualités en pictogrammes, actions Modifier/Supprimer en icônes (zones tactiles de 56 dp), indicateur de sommeil hors-jeu, en-têtes alignés entre suivi et bibliothèque, espacements verticaux réguliers. Référence : `ARCHITECTURE.md`, « Référence graphique (UI) ».
 
 - **Carte** : onglet de visualisation d'une image choisie (sélecteur de fichiers Android), zoom et déplacement, référence conservée au redémarrage, gestion d'une image inaccessible ; validée sur tablette. Hors périmètre : marqueurs, itinéraires, plusieurs cartes, import PDF.
+
+- **DEV-01 — Cycle de vie du Chaton** (chantier global, validé fonctionnellement et fusionné dans `main` ; voir « Chantier préalable » et `REX-01.md`). Incréments :
+  - **DEV-01.1 — Réorganisation de la navigation** : *validé fonctionnellement*. Onglets réordonnés **Partie** (ex-Suivi, affiché au démarrage), **Chatons** (ex-Bibliothèque), **Carte**, **Tirage**. Navigation et vocabulaire visible uniquement : modèle, formats persistés et cartes personnages inchangés.
+  - **DEV-01.2 — Cycle de vie du Chaton** : *validé fonctionnellement sur la tablette* (confirmation avant retrait du jeu comprise). Collection unique de Chatons (`chatons.json`, v1) ; états Disponible, Attribué et En jeu dérivés ; attribution à une joueuse (une joueuse, un Chaton) ; mise en jeu sans copie ; retrait du jeu réversible à la place de la suppression ; création uniquement dans l'onglet Chatons ; migration automatique et sans perte des anciens fichiers (qui restent intacts), bloquée en cas de données ambiguës. Détails : `ARCHITECTURE.md`. Hors périmètre, à concevoir : transfert direct vers une autre joueuse, procédure de résolution des doublons de joueuses à la migration.
+  - **DEV-01.3 — Désattribution du Chaton** : *validé fonctionnellement*, ajustements graphiques de l'onglet Chatons compris (panneaux de sections teintés, actions en icônes, indicateurs sur une ligne aux dimensions de l'onglet Partie). Action « Désattribuer » (avec confirmation) sur les Chatons attribués hors jeu : seule l'association à la joueuse disparaît, toutes les données sont conservées, la joueuse est libérée, aucune réinitialisation. Un Chaton en jeu doit d'abord être retiré du jeu ; seul un Chaton disponible peut être supprimé. Format de persistance inchangé. Cycle de vie : diagramme dans `ARCHITECTURE.md`.
 
 ## En cours
 
@@ -72,6 +77,25 @@ Réflexion architecturale à mener **avant** l'enrichissement important du modè
 
 Les référentiels et contenus issus du matériel de jeu vivent dans un dépôt privé distinct du dépôt applicatif (voir `README.md`, « Contenus protégés »). À concevoir : format et contrat des référentiels, déploiement des données sur la tablette, persistance des données évolutives des personnages. Le moteur ne doit dépendre d'aucun contenu embarqué.
 
+### Racine de données externe (carte SD) — décidé, non commencé
+
+Décision : sortir les données métier du stockage interne privé de l'application et les centraliser dans un dossier accessible de la carte SD de la tablette (cible actuelle : `Documents/DCCompanion` sur la carte). Les référentiels de jeu et les données évolutives y sont distingués (mêmes deux familles que dans le dépôt de données privé). Aucune migration ni modification du code ou de la tablette n'est faite à ce stade.
+
+Approche : s'inspirer de la configuration d'une racine externe de MusicTrainer (dossier choisi par l'utilisateur via le sélecteur de dossier Android, permission persistante), en restant proportionné aux besoins.
+
+Exigences :
+
+- la migration préserve toutes les données existantes (sauvegarde de référence préalable, copie vérifiée avant tout changement de source) ;
+- une **source de vérité unique** à tout instant : jamais deux copies modifiables en parallèle ;
+- cas explicites de carte absente, retirée, en lecture seule ou de permission perdue : état visible, aucune écriture ailleurs en silence, aucune création d'un jeu de données vide qui masquerait l'existant, reprise possible.
+
+Points à étudier avant conception :
+
+- garanties du SAF : l'écriture atomique actuelle (fichier temporaire puis déplacement) n'est pas supposée transposable — atomicité du renommage, écrasement par flux (`w` contre `wt`), troncature en cas d'interruption, disponibilité de `moveDocument`/`renameDocument` selon le fournisseur ;
+- stratégie d'intégrité compensatoire : vérification par relecture, somme de contrôle ou révision dans le fichier, copie de secours (génération précédente) conservée, détection de fichier tronqué ;
+- performance et robustesse d'accès à la carte (latence, écritures fréquentes liées aux compteurs) ;
+- cohabitation avec la politique de migration et les invariants de `ARCHITECTURE.md` (propriétaire unique par collection, mutations validées, fichier corrompu préservé).
+
 ## Prévu : autres pistes identifiées
 
 Sans ordre de priorité arrêté :
@@ -93,7 +117,7 @@ Sans ordre de priorité arrêté :
 - Avenir de l'écran de tirage, peu utilisé en partie (conserver, simplifier, enrichir).
 - Forme des aides à l'improvisation, des nuages de mots et de la gestion des secrets.
 - Licence de distribution du code : non définie.
-- Rôle futur du nom de joueuse : aujourd'hui uniquement affiché et modifiable ; l'association durable joueuse ↔ Chaton est décidée (REX-01) mais pas sa modélisation.
+- Association joueuse ↔ Chaton : modélisée par DEV-01.2 (nom de joueuse unique porté par le Chaton). Reste à arbitrer : transfert direct, distinction entre renommer et changer de joueuse, éventuel registre des joueuses (non retenu à ce stade).
 
 ## Différé ou écarté (AUDIT-01)
 

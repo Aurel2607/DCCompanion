@@ -22,6 +22,10 @@ Une session de développement (humaine ou IA) devrait lire ces quatre documents 
 
 ## Fonctionnalités actuelles
 
+L'application compte quatre onglets, dans cet ordre : **Partie** (affiché au démarrage), **Chatons**, **Carte** et **Tirage**.
+
+Vocabulaire métier : un *Chaton disponible* n'a pas de joueuse ; un *Chaton attribué* est durablement associé à sa joueuse (une joueuse, un seul Chaton, et réciproquement) ; un *Chaton en jeu* est un Chaton attribué participant à la partie en cours. Il n'existe pas de registre indépendant des joueuses : le Chaton est l'entité centrale. Ces états sont dérivés de l'information portée par le Chaton (voir [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+
 ### 🎲 Tirage
 
 Un assistant de résolution de tests :
@@ -35,28 +39,30 @@ Un assistant de résolution de tests :
 - mise à jour immédiate du résultat lors d'une modification ;
 - accès permanent à un pense-bête des règles essentielles.
 
-### ❤️ Suivi des personnages
+### ❤️ Partie (Chatons en jeu)
 
-Un tableau de bord pour suivre l'état des Chatons :
+Un tableau de bord pour animer la partie : seuls les **Chatons en jeu** y figurent.
 
-- création, modification et suppression des personnages ;
-- saisie des trois Qualités : Costaud, Malin et Mignon ;
-- nom de la joueuse (« Joueuse ») affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) et modifiable en cours de partie ; laissé vide, il devient automatiquement `Joueuse1`, `Joueuse2`… (jamais un nom déjà utilisé) ; l'implémentation actuelle autorise une même joueuse à contrôler plusieurs Chatons ; la cible métier retenue est une association durable 1:1 entre une joueuse et un Chaton (voir [`REX-01.md`](REX-01.md)), dont la modélisation reste à concevoir ;
+- mise en jeu d'un Chaton attribué (le même Chaton, sans copie) ;
+- retrait du jeu (action réversible, aucune donnée supprimée ni réinitialisée) et remise en jeu avec l'état conservé ;
+- modification des Qualités (Costaud, Malin, Mignon) et du nom ;
+- nom de la joueuse affiché entre parenthèses, en couleur atténuée, à la suite du nom du Chaton (en gras) ; modifiable (il doit rester unique) ;
 - calcul automatique des maximums de cœur et d'amitié ;
 - ajustement des Points de cœur et d'amitié au fil de la partie ;
 - indication d'un personnage temporairement hors-jeu (0 Point de cœur) par un indicateur de sommeil 💤 dans l'en-tête de la fiche ;
 - sauvegarde automatique sur l'appareil et restauration au lancement suivant.
 
-### 📚 Bibliothèque de fiches
+### 📚 Chatons
 
-Un catalogue de fiches réutilisables (nom et trois Qualités), indépendant du groupe en jeu :
+L'ensemble des Chatons, en deux sections :
 
-- création, modification et suppression (avec confirmation) ;
-- identification des fiches actuellement en jeu ;
-- depuis l'onglet de suivi, le bouton d'ajout propose de créer un personnage manuellement ou de choisir une fiche, puis de saisir le nom de la joueuse ;
-- un personnage créé depuis une fiche en est une copie indépendante ; une même fiche ne peut pas être en jeu deux fois ; une fiche en jeu ne peut pas être supprimée.
+- **Disponibles** : sans joueuse ; création, modification, suppression (avec confirmation) et attribution à une joueuse (icône de maillon dans l'en-tête de la carte ; nom saisi, ou `Joueuse1`, `Joueuse2`… si laissé vide) ;
+- **Attribués** : associés à leur joueuse, en jeu ou non (indicateur « EN JEU ») ; modification possible ; **désattribution** (icône de maillon brisé à la place de la poubelle, avec confirmation) dès qu'ils ne sont plus en jeu : le Chaton redevient disponible avec toutes ses données, la joueuse est libérée, et une nouvelle attribution ne réinitialise rien ; pas de suppression d'un Chaton attribué (il faut le désattribuer d'abord) ;
+- chaque carte affiche les points de cœur et d'amitié sous la forme actuel/maximum (par exemple 7/10), en lecture seule : ce sont les données conservées, jamais réinitialisées ici ;
+- un Chaton nouvellement créé est disponible ; son attribution est une action distincte, puis sa mise en jeu se fait depuis l'onglet Partie ;
+- une joueuse ne peut être associée qu'à un seul Chaton.
 
-Les règles détaillées de ces garanties sont dans [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Les données existantes (personnages en jeu et fiches des versions précédentes) sont migrées automatiquement au premier lancement, sans perte (voir [`ARCHITECTURE.md`](ARCHITECTURE.md)). Les règles détaillées de ces garanties y sont aussi décrites.
 
 ### 🗺️ Carte
 
@@ -130,4 +136,4 @@ Le jeu original et ses contenus restent la propriété de leurs ayants droit. L'
 
 La licence de distribution du code reste à définir.
 
-Les pictogrammes des Qualités proviennent de [Lucide](https://github.com/lucide-icons/lucide) (licence ISC, et MIT pour l'icône issue de Feather) : voir [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+Les pictogrammes des Qualités et celui de désattribution proviennent de [Lucide](https://github.com/lucide-icons/lucide) (licence ISC, et MIT pour l'icône issue de Feather) : voir [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).

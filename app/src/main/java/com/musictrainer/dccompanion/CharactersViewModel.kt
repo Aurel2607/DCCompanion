@@ -7,34 +7,40 @@ import java.util.UUID
 sealed interface LoadStatus {
     data object Loading : LoadStatus
     data object Ready : LoadStatus
-    /** The stored data could not be read: the collection is unknown, so it is locked and never saved. */
+    /** The stored data could not be read or migrated: the collection is unknown, so it is locked and never saved. */
     data class Failed(val message: String) : LoadStatus
 }
 
 /**
- * Consumer of the application-wide [CharacterGroupManager] for the "Suivi personnages" screen: it only exposes its
+ * Consumer of the application-wide [CharacterManager] for the "Partie" and "Chatons" screens: it only exposes its
  * state and forwards events. It owns no copy and no save, so destroying it loses nothing.
  */
-class CharactersViewModel(private val group: CharacterGroupManager) : ViewModel() {
-    val characters: List<Character> get() = group.characters
-    val loadStatus: LoadStatus get() = group.loadStatus
-    val saveFailed: Boolean get() = group.saveFailed
-    val isConfirmedOnDisk: Boolean get() = group.isConfirmedOnDisk
-    val templateIdsInPlay: Set<UUID> get() = group.templateIdsInPlay
-    /** For deletion decisions: known only when the group is confirmed on disk. */
-    val templatesInPlay: TemplatesInPlay get() = group.templatesInPlay
-    /** For display (badge): the current in-memory group, whatever the state of its save. */
-    val templatesInPlayForDisplay: TemplatesInPlay get() = group.templatesInPlayForDisplay
+class CharactersViewModel(private val manager: CharacterManager) : ViewModel() {
+    val characters: List<Character> get() = manager.characters
+    /** Chatons without a player. */
+    val available: List<Character> get() = manager.characters.filter { it.isAvailable }
+    /** Chatons associated with a player, in play or not. */
+    val assigned: List<Character> get() = manager.characters.filter { it.isAssigned }
+    /** Assigned Chatons taking part in the current game. */
+    val inPlay: List<Character> get() = manager.characters.filter { it.isInPlay }
+    /** Assigned Chatons that can still be put in play. */
+    val assignedOutOfPlay: List<Character> get() = manager.characters.filter { it.isAssigned && !it.isInPlay }
 
-    fun onRetryLoad() = group.onRetryLoad()
-    fun onRetrySave() = group.onRetrySave()
-    fun onCharacterAdded(name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") =
-        group.onCharacterAdded(name, strong, smart, cute, playerName)
-    fun onCharacterAddedFromTemplate(template: CharacterTemplate, playerName: String = ""): Boolean =
-        group.onCharacterAddedFromTemplate(template, playerName)
-    fun onCharacterEdited(id: Int, name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") =
-        group.onCharacterEdited(id, name, strong, smart, cute, playerName)
-    fun onCharacterDeleted(id: Int) = group.onCharacterDeleted(id)
-    fun onHeartChanged(id: Int, delta: Int) = group.onHeartChanged(id, delta)
-    fun onFriendshipChanged(id: Int, delta: Int) = group.onFriendshipChanged(id, delta)
+    val loadStatus: LoadStatus get() = manager.loadStatus
+    val saveFailed: Boolean get() = manager.saveFailed
+    val isConfirmedOnDisk: Boolean get() = manager.isConfirmedOnDisk
+
+    fun onRetryLoad() = manager.onRetryLoad()
+    fun onRetrySave() = manager.onRetrySave()
+    fun onCharacterCreated(name: String, strong: Int, smart: Int, cute: Int) =
+        manager.onCharacterCreated(name, strong, smart, cute)
+    fun onCharacterAssigned(id: UUID, playerName: String = ""): AssignResult = manager.onCharacterAssigned(id, playerName)
+    fun onCharacterUnassigned(id: UUID): UnassignResult = manager.onCharacterUnassigned(id)
+    fun onPutInPlay(id: UUID): PutInPlayResult = manager.onPutInPlay(id)
+    fun onRemovedFromPlay(id: UUID) = manager.onRemovedFromPlay(id)
+    fun onCharacterEdited(id: UUID, name: String, strong: Int, smart: Int, cute: Int, playerName: String = "") =
+        manager.onCharacterEdited(id, name, strong, smart, cute, playerName)
+    fun onCharacterDeleted(id: UUID) = manager.onCharacterDeleted(id)
+    fun onHeartChanged(id: UUID, delta: Int) = manager.onHeartChanged(id, delta)
+    fun onFriendshipChanged(id: UUID, delta: Int) = manager.onFriendshipChanged(id, delta)
 }

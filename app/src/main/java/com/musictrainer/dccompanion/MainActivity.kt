@@ -12,10 +12,7 @@ import com.musictrainer.dccompanion.ui.Root
 class MainActivity : ComponentActivity() {
     private val resolutionVm: ResolutionViewModel by viewModels()
     private val charactersVm: CharactersViewModel by viewModels {
-        ViewModelFactory { CharactersViewModel((application as DCCompanionApp).characterGroup) }
-    }
-    private val templatesVm: CharacterTemplatesViewModel by viewModels {
-        ViewModelFactory { CharacterTemplatesViewModel((application as DCCompanionApp).templateLibrary) }
+        ViewModelFactory { CharactersViewModel((application as DCCompanionApp).characters) }
     }
     private val mapVm: MapViewModel by viewModels {
         ViewModelFactory { MapViewModel((application as DCCompanionApp).mapStore) }
@@ -24,7 +21,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme { Root(resolutionVm, charactersVm, templatesVm, mapVm) }
+            MaterialTheme { Root(resolutionVm, charactersVm, mapVm) }
         }
     }
 }
