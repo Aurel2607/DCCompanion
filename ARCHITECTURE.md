@@ -45,6 +45,8 @@ Les trois concepts métier sont **dérivés**, sans classes ni collections disti
 | Chaton attribué | `playerName != null` (association avec la joueuse, qui ne se défait que par la désattribution) |
 | Chaton en jeu | attribué et `inPlay` |
 
+`Character.status` (`CharacterStatus` : `FREE`, `ASSOCIATED`, `IN_PLAY`) est la propriété calculée, en lecture seule et non persistée, qui interprète `playerName` et `inPlay` en un seul endroit ; `isAvailable`, `isAssigned` et `isInPlay` s'appuient sur elle (`FREE`, non `FREE`, `IN_PLAY`). Le format JSON est inchangé.
+
 Invariants de collection (`validateConsistency`, appliqués au fichier, aux mutations et à la migration) : UUID uniques ; une joueuse n'est associée qu'à un seul Chaton (noms comparés sans tenir compte de la casse ni des espaces périphériques). Il n'existe pas de registre indépendant des joueuses.
 
 #### Cycle de vie du Chaton

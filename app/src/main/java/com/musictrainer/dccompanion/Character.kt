@@ -2,6 +2,9 @@ package com.musictrainer.dccompanion
 
 import java.util.UUID
 
+/** Business status of a Chaton, derived from [Character.playerName] and [Character.inPlay]; never stored. */
+enum class CharacterStatus { FREE, ASSOCIATED, IN_PLAY }
+
 /**
  * A Chaton: the single entity of the model. Its [id] is a permanent random UUID, generated once at creation and never
  * changed. The business states are derived, not stored as separate collections:
@@ -35,9 +38,17 @@ data class Character(
     val heartMax get() = strong + smart
     val friendshipMax get() = cute
 
-    val isAvailable get() = playerName == null
-    val isAssigned get() = playerName != null
-    val isInPlay get() = inPlay
+    /** The only place where [playerName] and [inPlay] are interpreted as a status. Derived, never persisted. */
+    val status: CharacterStatus
+        get() = when {
+            playerName == null -> CharacterStatus.FREE
+            inPlay -> CharacterStatus.IN_PLAY
+            else -> CharacterStatus.ASSOCIATED
+        }
+
+    val isAvailable get() = status == CharacterStatus.FREE
+    val isAssigned get() = status != CharacterStatus.FREE
+    val isInPlay get() = status == CharacterStatus.IN_PLAY
 
     fun withHeart(delta: Int) = copy(heart = (heart + delta).coerceIn(0, heartMax))
     fun withFriendship(delta: Int) = copy(friendship = (friendship + delta).coerceIn(0, friendshipMax))
