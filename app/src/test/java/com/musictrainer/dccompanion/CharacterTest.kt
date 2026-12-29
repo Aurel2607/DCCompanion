@@ -30,6 +30,43 @@ class CharacterTest {
     }
 
     @Test
+    fun statusCoversTheThreeStatesAndMatchesTheBooleanAccessors() {
+        val free = availableChaton(1)
+        val associated = free.assignedTo("Joueuse1")
+        val inPlay = associated.putInPlay()
+
+        assertEquals(CharacterStatus.FREE, free.status)
+        assertEquals(CharacterStatus.ASSOCIATED, associated.status)
+        assertEquals(CharacterStatus.IN_PLAY, inPlay.status)
+
+        assertTrue(free.isAvailable && !free.isAssigned && !free.isInPlay)
+        assertTrue(!associated.isAvailable && associated.isAssigned && !associated.isInPlay)
+        assertTrue(!inPlay.isAvailable && inPlay.isAssigned && inPlay.isInPlay)
+    }
+
+    @Test
+    fun statusFollowsTheAllowedTransitions() {
+        val free = availableChaton(1)
+        val associated = free.assignedTo("Joueuse1")
+        val inPlay = associated.putInPlay()
+
+        assertEquals(CharacterStatus.ASSOCIATED, associated.status) // FREE -> ASSOCIATED
+        assertEquals(CharacterStatus.IN_PLAY, inPlay.status) // ASSOCIATED -> IN_PLAY
+        assertEquals(CharacterStatus.ASSOCIATED, inPlay.removedFromPlay().status) // IN_PLAY -> ASSOCIATED
+        assertEquals(CharacterStatus.FREE, associated.unassigned().status) // ASSOCIATED -> FREE
+        // Only playerName / inPlay change: identity and data are kept through the whole cycle.
+        assertEquals(free, inPlay.removedFromPlay().unassigned())
+    }
+
+    @Test
+    fun statusInvariantsAreStillEnforced() {
+        // FREE + in play is not a valid state, and an in-play Chaton cannot lose its player.
+        assertThrows(IllegalArgumentException::class.java) { availableChaton(1).copy(inPlay = true) }
+        assertThrows(IllegalArgumentException::class.java) { assignedChaton(1).putInPlay().unassigned() }
+        assertThrows(IllegalArgumentException::class.java) { availableChaton(1).assignedTo("  ") }
+    }
+
+    @Test
     fun anAvailableChatonCannotBeInPlay() {
         assertThrows(IllegalArgumentException::class.java) { availableChaton(1).copy(inPlay = true) }
     }
